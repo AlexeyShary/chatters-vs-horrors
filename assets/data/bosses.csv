@@ -1,2 +1,2 @@
 id,name,name_en,hp_base,hp_per_player,defense,dodge_chance,spawn_weight,xp,sprite_set
-HORROR,Ужас,Horror,100,50,10,0,1,75,sprites/bosses/horror
+HORROR,Безликий,The Hollow One,100,50,10,0,1,75,sprites/bosses/horror

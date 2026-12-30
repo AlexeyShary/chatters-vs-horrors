@@ -1,0 +1,17 @@
+--- a/assets/data/effects.csv
++++ b/assets/data/effects.csv
+@@ -1,3 +1,4 @@
+ id,sprite_sheet,frames,fps,offset_x,offset_y,notes
+-CTHULHU_TENTACLES,sprites/effects/cthulhu_tentacles.png,8,6,0,0,Планируемый PNG; параметры уточнить по арту на 01
+-GOLDEN_SPARKLES,sprites/effects/golden_sparkles.png,4,6,0,0,Планируемый PNG; параметры уточнить по арту на 01
++CTHULHU_TENTACLES,sprites/effects/cthulhu_tentacles.png,8,6,0,-9,48x44 px; VFX v01
++GOLDEN_SPARKLES,sprites/effects/golden_sparkles.png,4,6,0,-5,36x36 px; VFX v01
++WASP_SWARM,sprites/effects/wasp_swarm.png,8,8,0,-5,40x38 px; VFX v01
+--- a/assets/data/events/hunting.csv
++++ b/assets/data/events/hunting.csv
+@@ -1,4 +1,4 @@
+ id,event_type,weight,xp,vfx_id,log_template,log_template_en,notes
+ FOREST_XP,XP,3,10,,{hero} нашел вкусных ягод! +{xp} xp,{hero} found some tasty berries! +{xp} xp,"Низкий шанс, средний XP"
+-WASP_DEATH,INSTANT_DEATH,1,,CTHULHU_TENTACLES,{hero} погиб от атаки ос!,{hero} was killed by a swarm of wasps!,Очень низкий шанс
++WASP_DEATH,INSTANT_DEATH,1,,WASP_SWARM,{hero} погиб от атаки ос!,{hero} was killed by a swarm of wasps!,Очень низкий шанс
+ HUNT_MONSTER,PVE,10,,,{hero} начинает сражение с {other}!,{hero} starts fighting {other}!,Высокий шанс; до окончания боя; XP за победу только из monsters.csv

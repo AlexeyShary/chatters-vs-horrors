@@ -5,6 +5,6 @@ PEACE_SECONDS,570,Мирная фаза
 ALERT_SECONDS,15,Тревога
 CELEBRATING_SECONDS,4,Радость
 PLAYER_CORPSE_SECONDS,30,Труп персонажа
-MONSTER_SPAWN_DISTANCE_PIXELS,20,Уточнить по арту
+MONSTER_SPAWN_DISTANCE_PIXELS,20,Все 11 позиций доступны по статическому аудиту; визуальная проверка PvE на 10
 MONSTER_CORPSE_SECONDS,2,Труп монстра
 BOSS_DODGE_REACTION_PERCENT,70,Реакция на телеграф

@@ -1,3 +1,4 @@
 id,sprite_sheet,frames,fps,offset_x,offset_y,notes
-CTHULHU_TENTACLES,sprites/effects/cthulhu_tentacles.png,8,6,0,0,Планируемый PNG; параметры уточнить по арту на 01
-GOLDEN_SPARKLES,sprites/effects/golden_sparkles.png,4,6,0,0,Планируемый PNG; параметры уточнить по арту на 01
+CTHULHU_TENTACLES,sprites/effects/cthulhu_tentacles.png,8,6,0,-9,48x44 px; VFX v01
+GOLDEN_SPARKLES,sprites/effects/golden_sparkles.png,4,6,0,-5,36x36 px; VFX v01
+WASP_SWARM,sprites/effects/wasp_swarm.png,8,8,0,-5,40x38 px; VFX v01
