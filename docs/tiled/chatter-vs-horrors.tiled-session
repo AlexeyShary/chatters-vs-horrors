@@ -89,11 +89,11 @@
             "scaleInDock": 5.5
         },
         "C:/Users/Alex/Desktop/java/chatters-vs-horrors/assets/maps/world.tmx": {
-            "scale": 1,
-            "selectedLayer": 0,
+            "scale": 2,
+            "selectedLayer": -1,
             "viewCenter": {
-                "x": 463,
-                "y": 122
+                "x": 301.25,
+                "y": 189.75
             }
         }
     },
@@ -108,8 +108,8 @@
     ],
     "project": "chatter-vs-horrors.tiled-project",
     "recentFiles": [
-        "C:/Users/Alex/Desktop/java/chatters-vs-horrors/assets/maps/tilesets/tavern/tavern_pvp_floor.tsx",
-        "C:/Users/Alex/Desktop/java/chatters-vs-horrors/assets/maps/world.tmx"
+        "C:/Users/Alex/Desktop/java/chatters-vs-horrors/assets/maps/world.tmx",
+        "C:/Users/Alex/Desktop/java/chatters-vs-horrors/assets/maps/tilesets/tavern/tavern_pvp_floor.tsx"
     ],
     "tileset.lastUsedFilter": "Файлы набора тайлов Tiled (*.tsx *.xml)"
 }

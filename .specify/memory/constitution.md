@@ -1,50 +1,72 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+# ChattersVsHorrors Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. Границы этапа
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+Объём работы определяют [Roadmap](../../docs/ROADMAP.md) и согласованная спецификация этапа.
+Игровые правила задаёт [GDD](../../docs/GDD.md), контракт графики и карты —
+[ART_SPEC](../../docs/ART_SPEC.md). Если документы расходятся по игровому поведению,
+согласовать решение с владельцем и обновить затронутые требования до реализации.
+Механики будущих этапов не реализовывать заранее.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+### II. Единое симуляционное ядро
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+Полный игровой цикл должен выполняться без окна, GPU, загрузки графики и подключения к Twitch.
+Графический клиент и headless-запуск используют одну реализацию игровых правил.
+Внешние команды поступают в ядро как входные данные. Рендер, UI и VFX отображают результат.
+Завершение анимации, потеря фокуса и сворачивание окна не управляют ходом симуляции.
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### III. Воспроизводимость
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+Игровое время измеряется целыми тиками по 100 мс. Порядок обработки внутри тика
+фиксируется по GDD §8, тревога обрабатывается первой. При одинаковых исходном состоянии,
+данных, seed и последовательности команд с номерами тиков игровые исходы должны совпадать
+с графикой и без неё. Визуальные эффекты не расходуют случайные числа игровой логики.
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+### IV. Внешние данные
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+Параметры, вынесенные по GDD в CSV, и ресурсы, описанные в ART_SPEC, должны оставаться
+доступными для замены в каталоге `assets` без пересборки. Не дублировать их значения в коде.
+При загрузке проверять формат, идентификаторы и ссылки. Диагностика должна указывать
+источник и проблемную запись или объект. Поведение при ошибках определяет контракт данных.
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+### V. Проверка поведения
+
+Каждую игровую механику сопровождать автоматическими тестами без графики на JUnit 5.
+Проверять правила и граничные случаи, взаимодействия систем и ошибки входных данных.
+Для случайных сценариев фиксировать seed, чтобы сбой можно было воспроизвести.
+Визуальные изменения проверять вручную по критериям этапа. Статистику баланса собирать
+отдельно от проверок конкретных игровых исходов.
+
+## Платформа и сборка
+
+Целевая платформа MVP — Windows, стек — Java 21, LibGDX 1.14.2 и LWJGL3.
+Сборку и тесты запускать через Gradle Wrapper проекта. В плане указывать команды проверки
+и необходимые входные данные. В отчёте различать пройденные, проваленные и пропущенные
+проверки. Для пропущенных указывать причину.
+
+## Разработка и приёмка
+
+1. Владелец создаёт и выбирает ветку. Агент проверяет текущую ветку и состояние дерева,
+   сохраняет чужие изменения. Создание и переключение веток, коммит, push и слияние
+   выполняет владелец, если явно не поручил конкретное действие агенту.
+2. Для этапа определить каталог спецификации в текущей ветке. Описать границы,
+   примеры и критерии приёмки. Уточнить неоднозначности с владельцем.
+3. Подготовить план и задачи, проверить их согласованность со спецификацией и принципами
+   I–V. Для каждого применимого требования определить способ проверки.
+4. Реализовать согласованный объём, выполнить проверки, обновить документацию.
+   Владелец принимает результат и решает, когда объединять изменения.
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+Эти правила обязательны при планировании и приёмке каждого этапа. При конфликте с шаблоном
+Spec Kit действуют правила проекта. Отклонения от принципов требуют согласования с владельцем
+до реализации. Зафиксировать причину, последствия и границы исключения в плане этапа.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+Для постоянного изменения описать причину и затронутые спецификации, согласовать поправку
+с владельцем, обновить этот документ, версию, дату и зависимые документы.
+MAJOR означает несовместимое изменение или удаление принципа, MINOR — добавление принципа
+или существенное расширение правил, PATCH — уточнение без изменения требований.
+
+**Version**: 1.0.0 | **Ratified**: 2026-12-30 | **Last Amended**: 2026-12-30

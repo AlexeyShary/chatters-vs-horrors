@@ -21,7 +21,31 @@ apply plugin: 'io.github.fourlastor.construo'
 
 import io.github.fourlastor.construo.Target
 
-sourceSets.main.resources.srcDirs += [ rootProject.file('assets').path ]
+def assetsDir = rootProject.file('assets')
+sourceSets.main.resources {
+  srcDir assetsDir
+  exclude 'assets.txt'
+}
+
+// Generate the packaged index without writing to the external asset tree.
+def assetFiles = fileTree(assetsDir) { exclude 'assets.txt' }
+def indexFile = layout.buildDirectory.file('generated/asset-index/assets.txt')
+def generateAssetList = tasks.register('generateAssetList') {
+  inputs.files(assetFiles).withPathSensitivity(PathSensitivity.RELATIVE)
+  outputs.file(indexFile)
+  doLast {
+    def names = assetFiles.files.collect { assetsDir.toPath().relativize(it.toPath()).toString().replace(File.separator, '/') }
+    indexFile.get().asFile.setText(names.sort().join('\n') + '\n', 'UTF-8')
+  }
+}
+processResources {
+  from(generateAssetList)
+}
+test {
+  inputs.dir(assetsDir)
+  systemProperty 'assetsDir', assetsDir.absolutePath
+}
+
 application.mainClass = 'io.github.alexsh.chattersvshorrors.lwjgl3.Lwjgl3Launcher'
 application.applicationName = appName
 eclipse.project.name = appName + '-lwjgl3'
