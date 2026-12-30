@@ -1,0 +1,4 @@
+id,event_type,weight,xp,vfx_id,log_template,log_template_en,notes
+SMALL_FISH,XP,10,5,,{hero} поймал маленькую рыбу! +{xp} xp,{hero} caught a small fish! +{xp} xp,
+GPU_5090,XP,2,150,GOLDEN_SPARKLES,{hero} поймал Nvidia GeForce 5090! +{xp} xp,{hero} caught an Nvidia GeForce 5090! +{xp} xp,"Очень низкий шанс, много XP"
+CTHULHU_DEATH,INSTANT_DEATH,1,,CTHULHU_TENTACLES,{hero} погиб от щупалец Ктулху!,{hero} was killed by Cthulhu’s tentacles!,Очень низкий шанс

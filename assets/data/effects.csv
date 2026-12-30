@@ -1,0 +1,3 @@
+id,sprite_sheet,frames,fps,offset_x,offset_y,notes
+CTHULHU_TENTACLES,sprites/effects/cthulhu_tentacles.png,8,6,0,0,Планируемый PNG; параметры уточнить по арту на 01
+GOLDEN_SPARKLES,sprites/effects/golden_sparkles.png,4,6,0,0,Планируемый PNG; параметры уточнить по арту на 01

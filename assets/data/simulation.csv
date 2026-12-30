@@ -1,0 +1,10 @@
+id,value,notes
+MOVE_SPEED_PIXELS_PER_SECOND,60,Скорость всех персонажей и тестовых монстров
+PLAYER_ATTACK_INTERVAL_SECONDS,1,Интервал атак
+PEACE_SECONDS,570,Мирная фаза
+ALERT_SECONDS,15,Тревога
+CELEBRATING_SECONDS,4,Радость
+PLAYER_CORPSE_SECONDS,30,Труп персонажа
+MONSTER_SPAWN_DISTANCE_PIXELS,20,Уточнить по арту
+MONSTER_CORPSE_SECONDS,2,Труп монстра
+BOSS_DODGE_REACTION_PERCENT,70,Реакция на телеграф

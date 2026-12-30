@@ -1,0 +1,4 @@
+id,event_type,weight,xp,vfx_id,log_template,log_template_en,notes
+BEER,XP,10,1,,{hero} выпил пива! +{xp} xp,{hero} drank a beer! +{xp} xp,Средний шанс и XP
+QUARREL,SOCIAL_XP,3,3,,{hero} очень сильно выругался на {other}! +{xp} xp каждому,{hero} swore at {other}! +{xp} xp each,XP на каждого участника
+BRAWL,PVP,1,5,,{hero} начинает пьяную драку с {other}!,{hero} starts a drunken brawl with {other}!,Средний шанс; до окончания боя; требуется DRINKING-соперник и свободная пара позиций в таверне
