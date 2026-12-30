@@ -12,3 +12,9 @@ dependencies {
 jar {
   duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
+
+test {
+  def maps = rootProject.file('assets/maps')
+  inputs.dir(maps)
+  systemProperty 'assetsDir', maps.parentFile.absolutePath
+}
