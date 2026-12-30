@@ -16,11 +16,13 @@ jar {
 test {
   def maps = rootProject.file('assets/maps')
   inputs.dir(maps)
+  inputs.files(rootProject.file('assets/data/simulation.csv'), rootProject.file('assets/data/classes.csv'))
   systemProperty 'assetsDir', maps.parentFile.absolutePath
 }
 
 tasks.register('headless', JavaExec) {
   group = 'application'
+  systemProperty 'assetsDir', rootProject.file('assets').absolutePath
   description = 'Replay a simulation scenario without a graphics backend.'
   classpath = sourceSets.main.runtimeClasspath
   mainClass = 'io.github.alexsh.chattersvshorrors.simulation.Diagnostics'

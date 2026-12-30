@@ -1,6 +1,7 @@
 package io.github.alexsh.chattersvshorrors;
 
 import io.github.alexsh.chattersvshorrors.simulation.LiveSession;
+import io.github.alexsh.chattersvshorrors.navigation.Demo;
 import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.Texture;
@@ -25,6 +26,8 @@ public class Main extends ApplicationAdapter {
     private boolean drawable;
     private final String[] arguments;
     private LiveSession session;
+    private Demo demo;
+    private FighterView fighters;
 
     public Main(String... arguments) {
         this.arguments = arguments.clone();
@@ -37,7 +40,10 @@ public class Main extends ApplicationAdapter {
 
     @Override
     public void create() {
-        WorldMap map = WorldLoader.load(mapPath(Path.of("").toAbsolutePath()));
+        Path file = mapPath(Path.of("").toAbsolutePath());
+        Path assets = file.getParent().getParent();
+        if (arguments.length > 0 && arguments[0].equals("--demo")) demo = new Demo(assets, arguments);
+        WorldMap map = WorldLoader.load(file);
         try {
             viewport = new FitViewport(WorldMap.WIDTH, WorldMap.HEIGHT);
             batch = new SpriteBatch();
@@ -45,7 +51,12 @@ public class Main extends ApplicationAdapter {
             for (var atlas : map.atlases()) sheets.put(atlas, loadSheet(atlas));
             for (var item : map.placements()) scene.add(new Draw(item, sheets.get(item.tile().atlas())));
             start = System.nanoTime();
-            session = LiveSession.start(arguments);
+            if (demo == null) {
+                session = LiveSession.start(arguments);
+            } else {
+                fighters = new FighterView(assets.resolve(demo.spriteSet()), textures);
+                session = LiveSession.forDemo(demo);
+            }
         } catch (RuntimeException e) {
             dispose();
             throw e;
@@ -84,11 +95,17 @@ public class Main extends ApplicationAdapter {
         ScreenUtils.clear(0, 0, 0, 1);
         batch.setProjectionMatrix(viewport.getCamera().combined);
         long millis = (System.nanoTime() - start) / 1_000_000;
+        if (fighters != null) fighters.prepare(demo.frame());
         batch.begin();
         for (Draw draw : scene) {
             var item = draw.item();
+            if (fighters != null) {
+                if (item.layer().equals("YSort")) fighters.drawAbove(batch, item.y());
+                if (item.layer().equals("Foreground")) fighters.drawAbove(batch, Double.NEGATIVE_INFINITY);
+            }
             batch.draw(draw.regions()[item.tile().frameAt(millis)], item.x(), item.y(), item.width(), item.height());
         }
+        if (fighters != null) fighters.drawAbove(batch, Double.NEGATIVE_INFINITY);
         batch.end();
     }
 

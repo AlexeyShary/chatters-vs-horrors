@@ -80,7 +80,16 @@ dependencies {
 
 def os = System.properties['os.name'].toLowerCase(Locale.ROOT)
 
-run {
+tasks.register('demo30', JavaExec) {
+  group = 'application'
+  description = 'Run the map demo with 30 heroes and seed 42.'
+  mainClass.set(application.mainClass)
+  classpath = sourceSets.main.runtimeClasspath
+  args '--demo', '30', '42'
+}
+
+tasks.withType(JavaExec).configureEach {
+  if (name != 'run' && name != 'demo30') return
   workingDir = rootProject.file('assets').path
 // You can uncomment the next line if your IDE claims a build failure even when the app closed properly.
   //setIgnoreExitValue(true)

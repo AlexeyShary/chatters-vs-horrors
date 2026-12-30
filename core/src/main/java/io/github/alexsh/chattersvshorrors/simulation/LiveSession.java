@@ -21,6 +21,10 @@ public final class LiveSession implements AutoCloseable {
         });
     }
 
+    public static LiveSession forDemo(io.github.alexsh.chattersvshorrors.navigation.Demo demo) {
+        return new LiveSession(new Simulation(Scenario.parse(0, "EMPTY")), state -> demo.tick(state.tick()));
+    }
+
     public static LiveSession start(String... args) {
         if (args.length == 0) {
             return new LiveSession(new Simulation(Scenario.parse(0, "EMPTY")), ignored -> {});

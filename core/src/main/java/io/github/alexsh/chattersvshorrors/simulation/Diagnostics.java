@@ -13,6 +13,12 @@ public final class Diagnostics {
     }
 
     public static void main(String[] args) {
+        if (args.length > 0 && args[0].equals("--demo")) {
+            var root = java.nio.file.Path.of(System.getProperty("assetsDir", "assets"));
+            var demo = new io.github.alexsh.chattersvshorrors.navigation.Demo(root, args);
+            new Simulation(Scenario.parse(0, "EMPTY")).run(600, state -> demo.tick(state.tick()));
+            return;
+        }
         if (args.length < 2) throw new IllegalArgumentException("Usage: seed ticks [tick:ACTION ... | EMPTY]");
         long seed = Long.parseLong(args[0]);
         long ticks = Long.parseLong(args[1]);
