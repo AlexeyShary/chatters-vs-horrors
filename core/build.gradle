@@ -16,7 +16,8 @@ jar {
 test {
   def maps = rootProject.file('assets/maps')
   inputs.dir(maps)
-  inputs.files(rootProject.file('assets/data/simulation.csv'), rootProject.file('assets/data/classes.csv'))
+  inputs.files(rootProject.fileTree('assets/data') { include '*.csv' })
+  inputs.dir(rootProject.file('assets/sprites/characters'))
   systemProperty 'assetsDir', maps.parentFile.absolutePath
 }
 

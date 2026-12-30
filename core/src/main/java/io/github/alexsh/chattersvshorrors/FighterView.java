@@ -19,14 +19,19 @@ final class FighterView {
         }
     }
 
-    private final Clip walk, idle;
+    private record Clips(Clip walk, Clip idle) {}
+    private final Map<String,Clips> sets = new HashMap<>();
     private final List<Pose> poses = new ArrayList<>();
     private int cursor;
 
-    FighterView(Path dir, List<Texture> textures) {
-        var manifest = new JsonReader().parse(new FileHandle(dir.resolve("animations.json").toFile()));
-        walk = clip(dir,manifest,"walk",textures);
-        idle = clip(dir,manifest,"idle",textures);
+    FighterView(Path assets, Demo.Frame initial, List<Texture> textures) {
+        for (var actor : initial.actors()) {
+            sets.computeIfAbsent(actor.spriteSet(), key -> {
+                Path dir = assets.resolve(key);
+                var manifest = new JsonReader().parse(new FileHandle(dir.resolve("animations.json").toFile()));
+                return new Clips(clip(dir,manifest,"walk",textures),clip(dir,manifest,"idle",textures));
+            });
+        }
     }
 
     private static Clip clip(Path dir, JsonValue manifest, String name, List<Texture> textures) {
@@ -48,7 +53,8 @@ final class FighterView {
         cursor = 0;
         double fraction = Math.clamp((System.nanoTime()-frame.published())/100_000_000d,0,1);
         for (var actor : frame.actors()) {
-            Clip clip = actor.walking() ? walk : idle;
+            Clips clips = sets.get(actor.spriteSet());
+            Clip clip = actor.walking() ? clips.walk() : clips.idle();
             var row = clip.frames()[actor.direction()];
             double seconds = (frame.tick()-actor.since()+fraction)/10;
             var region = row[(int)((long)(seconds*clip.fps())%row.length)];

@@ -2,6 +2,7 @@ package io.github.alexsh.chattersvshorrors;
 
 import io.github.alexsh.chattersvshorrors.simulation.LiveSession;
 import io.github.alexsh.chattersvshorrors.navigation.Demo;
+import io.github.alexsh.chattersvshorrors.characters.Catalog;
 import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.Texture;
@@ -42,7 +43,8 @@ public class Main extends ApplicationAdapter {
     public void create() {
         Path file = mapPath(Path.of("").toAbsolutePath());
         Path assets = file.getParent().getParent();
-        if (arguments.length > 0 && arguments[0].equals("--demo")) demo = new Demo(assets, arguments);
+        Catalog catalog = Catalog.load(assets,true);
+        if (arguments.length > 0 && arguments[0].equals("--demo")) demo = new Demo(assets, arguments, catalog);
         WorldMap map = WorldLoader.load(file);
         try {
             viewport = new FitViewport(WorldMap.WIDTH, WorldMap.HEIGHT);
@@ -54,7 +56,7 @@ public class Main extends ApplicationAdapter {
             if (demo == null) {
                 session = LiveSession.start(arguments);
             } else {
-                fighters = new FighterView(assets.resolve(demo.spriteSet()), textures);
+                fighters = new FighterView(assets, demo.frame(), textures);
                 session = LiveSession.forDemo(demo);
             }
         } catch (RuntimeException e) {

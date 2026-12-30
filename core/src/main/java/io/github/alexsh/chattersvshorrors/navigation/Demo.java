@@ -1,5 +1,7 @@
 package io.github.alexsh.chattersvshorrors.navigation;
 
+import io.github.alexsh.chattersvshorrors.characters.Catalog;
+import io.github.alexsh.chattersvshorrors.characters.Progression;
 import java.nio.file.Path;
 import java.util.*;
 
@@ -16,7 +18,7 @@ public final class Demo {
     }
 
     public record Actor(int id, Point feet, int direction, boolean walking, long since,
-                        String target, List<Point> trace) {
+                        String target, String spriteSet, List<Point> trace) {
         public Point position(double fraction) {
             double length = 0;
             for (int i=1;i<trace.size();i++) length += trace.get(i-1).distance(trace.get(i));
@@ -43,7 +45,10 @@ public final class Demo {
         int visits;
         boolean walking;
 
-        Hero(int id, Point feet) {
+        final Progression character;
+
+        Hero(int id, Point feet, Progression character) {
+            this.character = character;
             this.id = id;
             this.feet = feet;
         }
@@ -75,22 +80,31 @@ public final class Demo {
     private volatile Frame frame;
 
     public Demo(Path assets, String[] args) {
+        this(assets,args,Catalog.load(assets,false));
+    }
+
+    public Demo(Path assets, String[] args, Catalog catalog) {
         Options options = Options.parse(args);
-        nav = Navigation.load(assets);
+        nav = Navigation.load(assets,catalog);
         random = new SplittableRandom(options.seed());
+        System.out.println("Demo heroes="+options.count()+" seed="+options.seed());
         for (int i=1;i<=options.count();i++) {
-            heroes.add(new Hero(i,nav.spawns.get(random.nextInt(nav.spawns.size()))));
+            var profile = catalog.generate(random);
+            heroes.add(new Hero(i,nav.spawns.get(random.nextInt(nav.spawns.size())),profile));
+            var personality = profile.snapshot().personality();
+            System.out.println("HERO id="+i+" class="+profile.snapshot().job().id()+" personality="+personality.id()
+                +" level="+profile.level()+" xp="+profile.xp()+" hp="+profile.hp()+" "+profile.stats()
+                +" weights(HUNT,FISH,DRINK)="+personality.weight("HUNT")+","+personality.weight("FISH")
+                +","+personality.weight("DRINK"));
         }
         frame = new Frame(0,System.nanoTime(),heroes.stream().map(h -> actor(h,List.of(h.feet))).toList());
-        System.out.println("Demo heroes="+options.count()+" seed="+options.seed());
     }
 
     public Frame frame() { return frame; }
-    public String spriteSet() { return nav.spriteSet; }
 
     private static Actor actor(Hero h,List<Point> trace) {
         return new Actor(h.id,h.feet,h.facing.ordinal(),h.walking,h.since,
-            h.goal==null ? "-" : h.goal.id(),trace);
+            h.goal==null ? "-" : h.goal.id(),h.character.snapshot().job().spriteSet(),trace);
     }
 
     boolean reserve(Hero h, Target target) {
@@ -116,9 +130,18 @@ public final class Demo {
     }
 
     private void choose(Hero h) {
-        var free = nav.targets.stream().filter(t -> (t.activity()==Activity.REST)==h.returning
-            && !owners.containsKey(t.id())).toList();
-        if (!free.isEmpty()) reserve(h,free.get(random.nextInt(free.size())));
+        var free = new EnumMap<Activity,List<Target>>(Activity.class);
+        for (Target t : nav.targets) {
+            if ((t.activity()==Activity.REST)==h.returning && !owners.containsKey(t.id()))
+                free.computeIfAbsent(t.activity(),ignored -> new ArrayList<>()).add(t);
+        }
+        if (free.isEmpty()) return;
+        var personality = h.character.snapshot().personality();
+        Activity activity = h.returning ? Activity.REST : Catalog.pick(List.copyOf(free.keySet()),
+            type -> personality.weight(type.name()),random.nextDouble()).orElse(null);
+        if (activity==null) return;
+        var places = free.get(activity);
+        reserve(h,places.get(random.nextInt(places.size())));
     }
 
     // Only the simulation thread changes paths or reservations.

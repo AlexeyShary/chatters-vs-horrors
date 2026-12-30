@@ -1,5 +1,7 @@
 package io.github.alexsh.chattersvshorrors.navigation;
 
+import io.github.alexsh.chattersvshorrors.characters.Catalog;
+import io.github.alexsh.chattersvshorrors.characters.Csv;
 import com.badlogic.gdx.utils.XmlReader;
 import com.badlogic.gdx.utils.XmlReader.Element;
 import java.io.IOException;
@@ -17,24 +19,32 @@ final class Navigation {
     final BitSet arenaCells = new BitSet();
     final BitSet reachable;
     final double speed;
-    final String spriteSet;
     final Region arena;
     final Point boss;
     private final Set<String> ids = new HashSet<>();
     private final Element map;
 
     static Navigation load(Path assets) {
+        return load(assets,Catalog.load(assets,false));
+    }
+
+    static Navigation load(Path assets, Catalog catalog) {
         try {
-            return new Navigation(assets);
+            return new Navigation(assets,catalog);
         } catch (Exception e) {
             throw new IllegalArgumentException("Navigation " + assets + ": " + e.getMessage(), e);
         }
     }
 
-    private Navigation(Path assets) throws IOException {
-        speed = positive(csv(assets, "simulation", "MOVE_SPEED_PIXELS_PER_SECOND", "value"));
-        spriteSet = csv(assets, "classes", "FIGHTER", "sprite_set");
-        double range = positive(csv(assets, "classes", "FIGHTER", "attack_range")) * 10;
+    private Navigation(Path assets,Catalog catalog) throws IOException {
+        var settings = Csv.read(assets.resolve("data/simulation.csv"),"id","value");
+        var movement = settings.stream().filter(r -> r.required("id").equals("MOVE_SPEED_PIXELS_PER_SECOND"))
+            .findFirst().orElseThrow(() -> settings.getFirst().error("id","missing MOVE_SPEED_PIXELS_PER_SECOND"));
+        speed = movement.number("value",true).doubleValue();
+        check(Double.isFinite(speed) && speed>0, "Invalid movement speed");
+        double range = catalog.jobs().stream().filter(j -> j.id().equals("FIGHTER"))
+            .findFirst().map(Catalog.Job::rangePixels).orElseGet(() ->
+                catalog.jobs().stream().mapToDouble(Catalog.Job::rangePixels).min().orElseThrow());
         map = new XmlReader().parse(Files.readString(assets.resolve("maps/world.tmx")));
         check(map.getIntAttribute("width")==80 && map.getIntAttribute("height")==45
             && map.getIntAttribute("tilewidth")==10 && map.getIntAttribute("tileheight")==10
@@ -199,21 +209,6 @@ final class Navigation {
         } catch (RuntimeException ex) {
             throw new IllegalArgumentException(label(o)+": "+ex.getMessage(),ex);
         }
-    }
-
-    private static double positive(String value) {
-        double n = Double.parseDouble(value);
-        check(Double.isFinite(n) && n>0, "Invalid positive number "+value);
-        return n;
-    }
-
-    private static String csv(Path root,String file,String id,String key) throws IOException {
-        var rows = Files.readAllLines(root.resolve("data/"+file+".csv"));
-        int col = Arrays.asList(rows.getFirst().split(",")).indexOf(key);
-        for (String row : rows) {
-            if (col >= 0 && row.startsWith(id+",")) return row.split(",",-1)[col];
-        }
-        throw new IllegalArgumentException(file+".csv missing "+id+"/"+key);
     }
 
     private static void check(boolean valid, String message) {

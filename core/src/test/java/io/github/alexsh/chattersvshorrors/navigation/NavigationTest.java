@@ -1,5 +1,6 @@
 package io.github.alexsh.chattersvshorrors.navigation;
 
+import io.github.alexsh.chattersvshorrors.characters.Catalog;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Files;
@@ -60,7 +61,7 @@ class NavigationTest {
         assertEquals(10, Demo.Options.parse(new String[]{"--demo"}).count());
         for (String invalid : List.of("0","31"))
             assertThrows(IllegalArgumentException.class, () -> Demo.Options.parse(new String[]{"--demo",invalid}));
-        var h = new Demo.Hero(1,new Point(0,0));
+        var h = new Demo.Hero(1,new Point(0,0),Catalog.load(ROOT,false).generate(new SplittableRandom(42)));
         h.path.addAll(List.of(new Point(10,0),new Point(10,50)));
         for (int i=0;i<10;i++) h.move(6);
         assertEquals(new Point(10,50),h.feet);
@@ -105,7 +106,7 @@ class NavigationTest {
     private static Path copyData(Path root) throws Exception {
         Files.createDirectories(root.resolve("maps"));
         Files.createDirectories(root.resolve("data"));
-        for (String file : List.of("classes.csv","simulation.csv"))
+        for (String file : List.of("classes.csv","simulation.csv","base_stats.csv","personalities.csv","experience.csv"))
             Files.copy(ROOT.resolve("data/"+file),root.resolve("data/"+file));
         return root.resolve("maps/world.tmx");
     }
