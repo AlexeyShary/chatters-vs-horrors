@@ -1,5 +1,6 @@
 package io.github.alexsh.chattersvshorrors;
 
+import io.github.alexsh.chattersvshorrors.simulation.LiveSession;
 import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.Texture;
@@ -22,6 +23,12 @@ public class Main extends ApplicationAdapter {
     private FitViewport viewport;
     private long start;
     private boolean drawable;
+    private final String[] arguments;
+    private LiveSession session;
+
+    public Main(String... arguments) {
+        this.arguments = arguments.clone();
+    }
 
     static Path mapPath(Path workingDirectory) {
         Path assets = workingDirectory.resolve("assets");
@@ -38,6 +45,7 @@ public class Main extends ApplicationAdapter {
             for (var atlas : map.atlases()) sheets.put(atlas, loadSheet(atlas));
             for (var item : map.placements()) scene.add(new Draw(item, sheets.get(item.tile().atlas())));
             start = System.nanoTime();
+            session = LiveSession.start(arguments);
         } catch (RuntimeException e) {
             dispose();
             throw e;
@@ -86,6 +94,8 @@ public class Main extends ApplicationAdapter {
 
     @Override
     public void dispose() {
+        if (session != null) session.close();
+        session = null;
         scene.clear();
         textures.forEach(Texture::dispose);
         textures.clear();

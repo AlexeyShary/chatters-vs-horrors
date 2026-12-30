@@ -18,3 +18,10 @@ test {
   inputs.dir(maps)
   systemProperty 'assetsDir', maps.parentFile.absolutePath
 }
+
+tasks.register('headless', JavaExec) {
+  group = 'application'
+  description = 'Replay a simulation scenario without a graphics backend.'
+  classpath = sourceSets.main.runtimeClasspath
+  mainClass = 'io.github.alexsh.chattersvshorrors.simulation.Diagnostics'
+}

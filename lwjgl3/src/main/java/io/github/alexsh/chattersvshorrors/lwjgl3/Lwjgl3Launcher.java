@@ -21,11 +21,11 @@ public class Lwjgl3Launcher {
         }
 
         // Creates a new Lwjgl3Application that runs your main class with the specified configuration.
-        createApplication();
+        createApplication(args);
     }
 
-    private static Lwjgl3Application createApplication() {
-        return new Lwjgl3Application(new Main(), getDefaultConfiguration());
+    private static Lwjgl3Application createApplication(String[] args) {
+        return new Lwjgl3Application(new Main(args), getDefaultConfiguration());
     }
 
     private static Lwjgl3ApplicationConfiguration getDefaultConfiguration() {
