@@ -13,10 +13,13 @@ public final class Diagnostics {
     }
 
     public static void main(String[] args) {
-        if (args.length > 0 && args[0].equals("--demo")) {
+        if (args.length > 0 && (args[0].equals("--demo") || args[0].equals("--events"))) {
             var root = java.nio.file.Path.of(System.getProperty("assetsDir", "assets"));
             var demo = new io.github.alexsh.chattersvshorrors.navigation.Demo(root, args);
-            new Simulation(Scenario.parse(0, "EMPTY")).run(600, state -> demo.tick(state.tick()));
+            boolean events = args[0].equals("--events");
+            new Simulation(Scenario.parse(0, "EMPTY")).run(events ? 2100 : 600, state -> demo.tick(state.tick()));
+            if (events) System.out.println("FINAL survivors="+demo.frame().actors().size()
+                +" messages="+demo.frame().messages().size());
             return;
         }
         if (args.length < 2) throw new IllegalArgumentException("Usage: seed ticks [tick:ACTION ... | EMPTY]");

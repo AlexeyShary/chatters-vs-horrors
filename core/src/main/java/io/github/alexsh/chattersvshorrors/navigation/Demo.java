@@ -2,6 +2,8 @@ package io.github.alexsh.chattersvshorrors.navigation;
 
 import io.github.alexsh.chattersvshorrors.characters.Catalog;
 import io.github.alexsh.chattersvshorrors.characters.Progression;
+import io.github.alexsh.chattersvshorrors.events.Attempt;
+import io.github.alexsh.chattersvshorrors.events.EventData;
 import java.nio.file.Path;
 import java.util.*;
 
@@ -32,7 +34,13 @@ public final class Demo {
         }
     }
 
-    public record Frame(long tick, long published, List<Actor> actors) {}
+    public record Label(String text, long hp, long maxHp, long xp, Attempt.State state) {}
+    public record Flash(EventData.Effect effect, Point anchor, long tick) {
+        public double left(int width) { return anchor.x()+effect.dx()-width/2d; }
+        public double bottom() { return anchor.y()+effect.dy(); }
+    }
+    public record Frame(long tick, long published, List<Actor> actors, Map<Integer,Label> labels,
+                        List<String> messages, List<Flash> flashes) {}
 
     static final class Hero {
         final int id;
@@ -46,6 +54,10 @@ public final class Demo {
         boolean walking;
 
         final Progression character;
+        Attempt attempt;
+        boolean finished;
+
+        String nick() { return "Hero"+id; }
 
         Hero(int id, Point feet, Progression character) {
             this.character = character;
@@ -78,14 +90,21 @@ public final class Demo {
     final Map<String,Integer> owners = new HashMap<>();
     private final SplittableRandom random;
     private volatile Frame frame;
+    private final EventRun events;
 
     public Demo(Path assets, String[] args) {
         this(assets,args,Catalog.load(assets,false));
     }
 
     public Demo(Path assets, String[] args, Catalog catalog) {
-        Options options = Options.parse(args);
+        this(assets,args,catalog,args.length>0 && args[0].equals("--events") ? EventData.load(assets,false) : null);
+    }
+
+    public Demo(Path assets, String[] args, Catalog catalog, EventData data) {
+        boolean controlled = args.length>0 && args[0].equals("--events");
+        Options options = controlled ? new Options(30,42) : Options.parse(args);
         nav = Navigation.load(assets,catalog);
+        events = controlled ? new EventRun(assets,args,data,options.seed()) : null;
         random = new SplittableRandom(options.seed());
         System.out.println("Demo heroes="+options.count()+" seed="+options.seed());
         for (int i=1;i<=options.count();i++) {
@@ -97,7 +116,23 @@ public final class Demo {
                 +" weights(HUNT,FISH,DRINK)="+personality.weight("HUNT")+","+personality.weight("FISH")
                 +","+personality.weight("DRINK"));
         }
-        frame = new Frame(0,System.nanoTime(),heroes.stream().map(h -> actor(h,List.of(h.feet))).toList());
+        publish(0,heroes.stream().map(h -> actor(h,List.of(h.feet))).toList());
+    }
+
+    private void publish(long tick,List<Actor> actors) {
+        var labels = new HashMap<Integer,Label>();
+        boolean en = events!=null && events.english;
+        for (Hero h : heroes) {
+            var c = h.character;
+            var job = c.snapshot().job();
+            var personality = c.snapshot().personality();
+            String text = h.nick()+" "+(en ? job.englishName() : job.fields().get("name"))+" "
+                +(en ? personality.englishName() : personality.fields().get("name"))+" Lvl "+c.level();
+            var state = h.attempt!=null ? h.attempt.state() : h.walking ? Attempt.State.MOVING : Attempt.State.IDLE;
+            labels.put(h.id,new Label(text,c.hp(),c.stats().maxHp(),c.xp(),state));
+        }
+        frame = new Frame(tick,System.nanoTime(),List.copyOf(actors),Map.copyOf(labels),
+            events==null ? List.of() : events.journal.lines(),events==null ? List.of() : List.copyOf(events.flashes));
     }
 
     public Frame frame() { return frame; }
@@ -146,26 +181,34 @@ public final class Demo {
 
     // Only the simulation thread changes paths or reservations.
     public void tick(long tick) {
-        var actors = new ArrayList<Actor>();
+        if (events!=null && tick==events.alarm) events.cancelAll(this);
+        var traces = new HashMap<Integer,List<Point>>();
         for (var h : heroes) {
+            if (h.finished) {
+                traces.put(h.id,List.of(h.feet));
+                continue;
+            }
             if (h.release!=0 && tick>=h.release) {
                 cancel(h);
                 h.returning = !h.returning;
             }
             if (h.goal==null) choose(h);
             var trace = h.move(nav.speed/10);
-            if (h.goal!=null && h.path.isEmpty() && h.release==0) {
+            if (h.goal!=null && h.path.isEmpty() && h.release==0 && h.attempt==null) {
                 h.facing = h.goal.direction();
-                h.release = tick+10;
+                if (events==null) h.release = tick+10;
+                else events.arrive(h,tick);
                 h.visits++;
             }
             if (h.walking != !h.path.isEmpty()) {
                 h.walking = !h.path.isEmpty();
                 h.since = tick;
             }
-            actors.add(actor(h,trace));
+            traces.put(h.id,trace);
         }
-        frame = new Frame(tick,System.nanoTime(),List.copyOf(actors));
+        if (events!=null) events.advance(this,tick);
+        var actors = heroes.stream().map(h -> actor(h,traces.get(h.id))).toList();
+        publish(tick,actors);
         if (tick==1 || tick==100 || tick==300 || tick==600)
             System.out.println("DEMO tick="+tick+" actors="+actors);
     }

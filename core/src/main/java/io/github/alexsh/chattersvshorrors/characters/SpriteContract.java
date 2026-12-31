@@ -7,8 +7,8 @@ import java.nio.file.Path;
 import java.util.List;
 import javax.imageio.ImageIO;
 
-final class SpriteContract {
-    private static Path resolve(Path root,String value,boolean checkFiles) throws IOException {
+public final class SpriteContract {
+    public static Path resolve(Path root,String value,boolean checkFiles) throws IOException {
         Path relative = Path.of(value);
         if (relative.isAbsolute() || value.contains("\\") || value.contains(":"))
             throw new IllegalArgumentException("Expected relative asset path: "+value);

@@ -116,11 +116,14 @@ final class Navigation {
         return false;
     }
 
+    Region tavern;
+    int pairCount;
+
     private void validateTavern(List<Target> all) {
         var zones = objects("Zones");
         check(zones.size()==1 && id(zones.getFirst()).equals("TAVERN")
             && zones.getFirst().getChildByName("polygon")==null, "Zones expected TAVERN rectangle");
-        Region tavern = shape(zones.getFirst());
+        tavern = shape(zones.getFirst());
         for (var t : all) if (t.activity()==Activity.DRINK)
             check(tavern.contains(t.point()), "ActivityPoints outside TAVERN " + t.id());
         Map<String, Map<String,Point>> pairs = new HashMap<>();
@@ -132,6 +135,7 @@ final class Navigation {
                 && pairs.computeIfAbsent(group,k -> new HashMap<>()).put(slot,p)==null, label(o)+" invalid pair");
         }
         check(pairs.size()==2, "PvpPoints expected two pairs");
+        pairCount = pairs.size();
         pairs.forEach((key,pair) -> check(pair.size()==2 && !pair.get("A").equals(pair.get("B"))
             && grid.clear(pair.get("A"),pair.get("B")), "PvpPoints incomplete or blocked "+key));
     }

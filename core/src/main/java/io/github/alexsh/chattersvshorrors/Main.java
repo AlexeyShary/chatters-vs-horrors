@@ -3,6 +3,7 @@ package io.github.alexsh.chattersvshorrors;
 import io.github.alexsh.chattersvshorrors.simulation.LiveSession;
 import io.github.alexsh.chattersvshorrors.navigation.Demo;
 import io.github.alexsh.chattersvshorrors.characters.Catalog;
+import io.github.alexsh.chattersvshorrors.events.EventData;
 import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.Texture;
@@ -17,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class Main extends ApplicationAdapter {
+    private static final Demo.Frame EMPTY = new Demo.Frame(0,0,List.of(),java.util.Map.of(),List.of(),List.of());
     private record Draw(WorldMap.Placement item, TextureRegion[] regions) {}
 
     private final List<Texture> textures = new ArrayList<>();
@@ -29,6 +31,8 @@ public class Main extends ApplicationAdapter {
     private LiveSession session;
     private Demo demo;
     private FighterView fighters;
+    private Overlay overlay;
+    private boolean english;
 
     public Main(String... arguments) {
         this.arguments = arguments.clone();
@@ -44,11 +48,16 @@ public class Main extends ApplicationAdapter {
         Path file = mapPath(Path.of("").toAbsolutePath());
         Path assets = file.getParent().getParent();
         Catalog catalog = Catalog.load(assets,true);
-        if (arguments.length > 0 && arguments[0].equals("--demo")) demo = new Demo(assets, arguments, catalog);
+        EventData data = EventData.load(assets,true);
+        if (arguments.length>0 && (arguments[0].equals("--demo") || arguments[0].equals("--events"))) {
+            demo = new Demo(assets,arguments,catalog,data);
+            english = arguments.length>1 && arguments[1].equalsIgnoreCase("EN");
+        }
         WorldMap map = WorldLoader.load(file);
         try {
             viewport = new FitViewport(WorldMap.WIDTH, WorldMap.HEIGHT);
             batch = new SpriteBatch();
+            overlay = new Overlay(data,textures);
             var sheets = new java.util.HashMap<WorldMap.Atlas, TextureRegion[]>();
             for (var atlas : map.atlases()) sheets.put(atlas, loadSheet(atlas));
             for (var item : map.placements()) scene.add(new Draw(item, sheets.get(item.tile().atlas())));
@@ -57,12 +66,16 @@ public class Main extends ApplicationAdapter {
                 session = LiveSession.start(arguments);
             } else {
                 fighters = new FighterView(assets, demo.frame(), textures);
-                session = LiveSession.forDemo(demo);
+                session = startDemo(demo);
             }
         } catch (RuntimeException e) {
             dispose();
             throw e;
         }
+    }
+
+    protected LiveSession startDemo(Demo demo) {
+        return LiveSession.forDemo(demo);
     }
 
     private TextureRegion[] loadSheet(WorldMap.Atlas atlas) {
@@ -97,7 +110,8 @@ public class Main extends ApplicationAdapter {
         ScreenUtils.clear(0, 0, 0, 1);
         batch.setProjectionMatrix(viewport.getCamera().combined);
         long millis = (System.nanoTime() - start) / 1_000_000;
-        if (fighters != null) fighters.prepare(demo.frame());
+        var frame = demo==null ? EMPTY : demo.frame();
+        if (fighters != null) fighters.prepare(frame);
         batch.begin();
         for (Draw draw : scene) {
             var item = draw.item();
@@ -108,14 +122,18 @@ public class Main extends ApplicationAdapter {
             batch.draw(draw.regions()[item.tile().frameAt(millis)], item.x(), item.y(), item.width(), item.height());
         }
         if (fighters != null) fighters.drawAbove(batch, Double.NEGATIVE_INFINITY);
+        overlay.draw(batch,frame,english,renderNanos());
         batch.end();
     }
+
+    protected long renderNanos() { return System.nanoTime(); }
 
     @Override
     public void dispose() {
         if (session != null) session.close();
         session = null;
         scene.clear();
+        if (overlay!=null) overlay.dispose();
         textures.forEach(Texture::dispose);
         textures.clear();
         if (batch != null) batch.dispose();

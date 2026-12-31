@@ -1,0 +1,41 @@
+package io.github.alexsh.chattersvshorrors.events;
+
+import java.util.*;
+import java.util.regex.*;
+import static io.github.alexsh.chattersvshorrors.events.EventData.*;
+
+public final class Journal {
+    private static final Pattern SLOT = Pattern.compile("\\{(hero|other|xp)\\}");
+    private final boolean english;
+    private final Deque<String> lines = new ArrayDeque<>();
+    private List<String> snapshot = List.of();
+
+    public Journal(boolean english) { this.english = english; }
+
+    public List<String> lines() {
+        if (snapshot==null) snapshot = List.copyOf(lines);
+        return snapshot;
+    }
+
+    private void add(String line) {
+        if (lines.size()==500) lines.removeFirst();
+        lines.addLast(line);
+        snapshot = null;
+    }
+
+    public void event(Event event,String hero,String other) {
+        add(SLOT.matcher(english ? event.en() : event.ru()).replaceAll(m -> Matcher.quoteReplacement(
+            switch (m.group(1)) {
+                case "hero" -> hero;
+                case "other" -> other;
+                default -> Long.toString(event.xp());
+            })));
+    }
+
+    public void victory(boolean duel,String winner,String loser,long xp,boolean loserAlive) {
+        String result = english ? winner+" defeats "+loser+(duel ? " in a drunken brawl!" : " in battle!")
+            : winner+" одерживает победу над "+loser+(duel ? " в пьяной драке!" : " в сражении!");
+        add(result+" +"+xp+" xp");
+        if (duel && loserAlive) add(loser+(english ? " survives the brawl!" : " выживает в драке!")+" +"+xp+" xp");
+    }
+}

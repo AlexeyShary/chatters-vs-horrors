@@ -80,6 +80,15 @@ dependencies {
 
 def os = System.properties['os.name'].toLowerCase(Locale.ROOT)
 
+tasks.register('verifyEvents', JavaExec) {
+  group = 'verification'
+  description = 'Compare the windowed event demo with a headless replay and capture sample frames.'
+  classpath = sourceSets.test.runtimeClasspath
+  mainClass = 'io.github.alexsh.chattersvshorrors.lwjgl3.EventReplay'
+  workingDir = assetsDir
+  systemProperty 'captures', layout.buildDirectory.dir('event-replay').get().asFile.absolutePath
+}
+
 tasks.register('demo30', JavaExec) {
   group = 'application'
   description = 'Run the map demo with 30 heroes and seed 42.'
