@@ -22,7 +22,7 @@ class PreferenceTest {
         var traits = Files.readAllLines(source.resolve("data/personalities.csv"));
         Files.write(root.resolve("data/personalities.csv"),List.of(traits.getFirst(),
             "FISHER,Рыболов,Fisher,0,1,0,0.5","DISABLED,Другой,Other,1,1,1,0"));
-        var demo = new Demo(root,new String[]{"--demo","1","42"});
+        var demo = new Demo(root,new String[]{"--navigation","1","42"});
         var hero = demo.heroes.getFirst();
         assertEquals("MAGE",hero.character.snapshot().job().id());
         assertEquals("FISHER",hero.character.snapshot().personality().id());

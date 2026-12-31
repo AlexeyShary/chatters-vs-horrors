@@ -1,6 +1,7 @@
 package io.github.alexsh.chattersvshorrors.navigation;
 
 import io.github.alexsh.chattersvshorrors.characters.Catalog;
+import io.github.alexsh.chattersvshorrors.events.Attempt.State;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Files;
@@ -73,8 +74,29 @@ class NavigationTest {
         assertEquals(23,h.feet.x());
     }
 
+    @Test void mixedDemoRepeatsAfterRestWithoutTavern() {
+        var demo = new Demo(ROOT,new String[]{"--demo","30","0"});
+        assertEquals(30,demo.heroes.size());
+        var rested = new HashSet<Integer>();
+        var states = EnumSet.noneOf(State.class);
+        boolean repeated = false;
+        for (int tick=1;tick<=2600;tick++) {
+            demo.tick(tick);
+            for (var h : demo.heroes) {
+                if (h.goal!=null) assertNotEquals(Navigation.Activity.DRINK,h.goal.activity());
+                states.add(h.state());
+                if (h.rest!=null) rested.add(h.id);
+                if (rested.contains(h.id) && h.attempt!=null) repeated = true;
+            }
+        }
+        assertTrue(repeated);
+        assertTrue(states.contains(State.FISHING));
+        assertTrue(states.contains(State.PVE_COMBAT));
+        assertFalse(demo.frame().messages().isEmpty());
+    }
+
     @Test void reservationsAndReplay() {
-        var args = new String[]{"--demo","30","42"};
+        var args = new String[]{"--navigation","30","42"};
         var a = new Demo(ROOT,args);
         var b = new Demo(ROOT,args);
         assertEquals(2,a.heroes.stream().map(h -> h.feet).distinct().count());
@@ -149,7 +171,7 @@ class NavigationTest {
     }
 
     @Test void singleHeroRetriesAndVisitsCamp() {
-        var demo = new Demo(ROOT,new String[]{"--demo","1","42"});
+        var demo = new Demo(ROOT,new String[]{"--navigation","1","42"});
         var h = demo.heroes.getFirst();
         demo.nav.targets.forEach(t -> demo.owners.put(t.id(),99));
         demo.tick(1);

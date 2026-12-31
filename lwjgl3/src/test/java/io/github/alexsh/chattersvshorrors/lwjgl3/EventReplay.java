@@ -24,15 +24,19 @@ public final class EventReplay extends Main {
     private Demo.Corpse firstDeath;
 
     private EventReplay(String language,String mode) {
-        super(mode,language);
+        super(arguments(mode,language));
         this.language = language;
         this.mode = mode;
         limit = mode.equals("--events") ? 2100 : 2600;
     }
 
+    private static String[] arguments(String mode,String language) {
+        return mode.equals("--demo") ? new String[]{mode,"30","42"} : new String[]{mode,language};
+    }
+
     @Override protected LiveSession startDemo(Demo demo) {
         window = demo;
-        reference = new Demo(Path.of("").toAbsolutePath(),new String[]{mode,language});
+        reference = new Demo(Path.of("").toAbsolutePath(),arguments(mode,language));
         return null;
     }
 
@@ -51,7 +55,7 @@ public final class EventReplay extends Main {
         }
         super.render();
         if (tick==5) capture("start");
-        if (mode.equals("--hunt")) {
+        if (mode.equals("--demo") || mode.equals("--hunt")) {
             var frame = window.frame();
             if (frame.labels().values().stream().anyMatch(l -> l.state()==Attempt.State.SEEKING)) capture("seeking");
             if (!frame.combat().enemies().isEmpty()) capture("battle");

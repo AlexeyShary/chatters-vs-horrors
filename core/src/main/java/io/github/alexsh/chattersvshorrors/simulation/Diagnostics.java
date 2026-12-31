@@ -17,9 +17,9 @@ public final class Diagnostics {
         if (Demo.accepts(args)) {
             var root = java.nio.file.Path.of(System.getProperty("assetsDir", "assets"));
             var demo = new Demo(root,args);
-            boolean events = !args[0].equals("--demo");
+            boolean events = !args[0].equals("--navigation");
             int ticks = switch (args[0]) {
-                case "--camp", "--fishing", "--hunt" -> 2600;
+                case "--demo", "--camp", "--fishing", "--hunt" -> 2600;
                 case "--events" -> 2100;
                 default -> 600;
             };

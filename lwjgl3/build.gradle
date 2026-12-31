@@ -97,8 +97,16 @@ tasks.register('demo30', JavaExec) {
   args '--demo', '30', '42'
 }
 
+tasks.register('demo15', JavaExec) {
+  group = 'application'
+  description = 'Run the map demo with 15 heroes and random seed.'
+  mainClass.set(application.mainClass)
+  classpath = sourceSets.main.runtimeClasspath
+  args '--demo', '15'
+}
+
 tasks.withType(JavaExec).configureEach {
-  if (name != 'run' && name != 'demo30') return
+  if (name != 'run' && name != 'demo30' && name != 'demo15') return
   workingDir = rootProject.file('assets').path
 // You can uncomment the next line if your IDE claims a build failure even when the app closed properly.
   //setIgnoreExitValue(true)

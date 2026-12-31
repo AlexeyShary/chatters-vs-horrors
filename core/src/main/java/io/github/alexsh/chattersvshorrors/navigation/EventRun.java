@@ -19,6 +19,7 @@ final class EventRun {
     private final List<Hit> hits = new ArrayList<>();
     private int nextEnemy = -1;
     final boolean hunting;
+    final boolean mixed;
     final boolean english;
     final boolean camp;
     final boolean fishing;
@@ -32,6 +33,7 @@ final class EventRun {
         this.data = data;
         this.combat = combat;
         hunting = args[0].equals("--hunt");
+        mixed = args[0].equals("--demo");
         camp = args[0].equals("--camp");
         fishing = args[0].equals("--fishing");
         var root = new SplittableRandom(seed);
@@ -39,9 +41,9 @@ final class EventRun {
         spawns = root.split();
         strikes = root.split();
         ties = root.split();
-        english = args.length>1 && args[1].equalsIgnoreCase("EN");
-        alarm = args.length>2 ? Long.parseLong(args[2]) : Long.MAX_VALUE;
-        if (alarm<=0 || args.length>3 || (args.length>1 && !english && !args[1].equalsIgnoreCase("RU")))
+        english = !mixed && args.length>1 && args[1].equalsIgnoreCase("EN");
+        alarm = !mixed && args.length>2 ? Long.parseLong(args[2]) : Long.MAX_VALUE;
+        if (!mixed && (alarm<=0 || args.length>3 || (args.length>1 && !english && !args[1].equalsIgnoreCase("RU"))))
             throw new IllegalArgumentException("Usage: "+args[0]+" [RU|EN [alarmTick]]");
         journal = new Journal(english);
     }
@@ -133,7 +135,7 @@ final class EventRun {
             h.character.setHp(0);
             corpses.add(new Corpse(h.id,h.feet,h.character.snapshot().job().spriteSet(),tick));
             dead.add(h.id);
-        } else if (camp || fishing || hunting) {
+        } else if (camp || fishing || hunting || mixed) {
             h.attempt = null;
             h.returning = true;
         } else h.finished = true;

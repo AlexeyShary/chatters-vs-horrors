@@ -14,7 +14,7 @@ import static io.github.alexsh.chattersvshorrors.navigation.Navigation.*;
 public final class Demo {
     public record Options(int count, long seed) {
         public static Options parse(String[] args) {
-            if (args.length > 3) throw new IllegalArgumentException("Usage: --demo [count [seed]]");
+            if (args.length > 3) throw new IllegalArgumentException("Usage: "+args[0]+" [count [seed]]");
             int count = args.length >= 2 ? Integer.parseInt(args[1]) : 10;
             if (count < 1 || count > 30) throw new IllegalArgumentException("Demo requires 1 to 30 heroes");
             return new Options(count, args.length > 2 ? Long.parseLong(args[2]) : 42);
@@ -52,11 +52,11 @@ public final class Demo {
                         List<String> messages, List<Flash> flashes, List<Corpse> corpses,CombatFrame combat) {}
 
     public static boolean accepts(String[] args) {
-        return args.length>0 && (args[0].equals("--demo") || usesEvents(args));
+        return args.length>0 && (args[0].equals("--navigation") || usesEvents(args));
     }
 
     private static boolean usesEvents(String[] args) {
-        return args.length>0 && Set.of("--events","--camp","--fishing","--hunt").contains(args[0]);
+        return args.length>0 && Set.of("--demo","--events","--camp","--fishing","--hunt").contains(args[0]);
     }
 
     static final class Hero {
@@ -131,14 +131,14 @@ public final class Demo {
     }
 
     public Demo(Path assets,String[] args,Catalog catalog,EventData data,Combat combat) {
-        boolean controlled = usesEvents(args);
-        Options options = controlled ? new Options(switch (args[0]) {
+        boolean scripted = usesEvents(args) && !args[0].equals("--demo");
+        Options options = scripted ? new Options(switch (args[0]) {
             case "--fishing" -> 14;
             case "--hunt" -> 11;
             default -> 30;
         },42) : Options.parse(args);
         nav = Navigation.load(assets,catalog);
-        events = controlled ? new EventRun(args,data,combat,options.seed()) : null;
+        events = usesEvents(args) ? new EventRun(args,data,combat,options.seed()) : null;
         random = new SplittableRandom(options.seed());
         System.out.println("Demo heroes="+options.count()+" seed="+options.seed());
         for (int i=1;i<=options.count();i++) {
@@ -209,6 +209,7 @@ public final class Demo {
     private void choose(Hero h) {
         var free = new EnumMap<Activity,List<Target>>(Activity.class);
         for (Target t : nav.targets) {
+            if (events!=null && events.mixed && t.activity()==Activity.DRINK) continue;
             if (events!=null && events.fishing && !h.returning && t.activity()!=Activity.FISH) continue;
             if (events!=null && events.hunting && !h.returning && t.activity()!=Activity.HUNT) continue;
             if ((t.activity()==Activity.REST)==h.returning && !owners.containsKey(t.id()))
