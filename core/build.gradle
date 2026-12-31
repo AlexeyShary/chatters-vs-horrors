@@ -19,6 +19,7 @@ test {
   inputs.dir(rootProject.file('assets/data'))
   inputs.dir(rootProject.file('assets/sprites/effects'))
   inputs.dir(rootProject.file('assets/sprites/characters'))
+  inputs.dir(rootProject.file('assets/sprites/monsters'))
   systemProperty 'assetsDir', maps.parentFile.absolutePath
 }
 

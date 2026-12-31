@@ -24,13 +24,21 @@ public final class SpriteContract {
     }
 
     static void validate(Path assets,Csv.Row row,boolean graphics) {
+        validate(assets,row,graphics,List.of("walk","idle","fish","attack","death","drink","seeking","celebrating"));
+    }
+
+    public static void monster(Path assets,Csv.Row row,boolean graphics) {
+        validate(assets,row,graphics,List.of("walk","idle","attack","death"));
+    }
+
+    private static void validate(Path assets,Csv.Row row,boolean graphics,List<String> clips) {
         String set = row.required("sprite_set");
         try {
             Path dir = resolve(assets,set,graphics);
             if (!graphics) return;
             var manifest = new JsonReader().parse(Files.readString(resolve(dir,"animations.json",true)));
             int w = manifest.getInt("frameWidth"), h = manifest.getInt("frameHeight");
-            for (var key : List.of("walk","idle","fish","attack","death","drink","seeking","celebrating")) {
+            for (var key : clips) {
                 var clip = manifest.require("animations").require(key);
                 int frames = clip.getInt("frames"), directions = clip.getInt("directions");
                 if (w<=0 || h<=0 || frames<=0 || clip.getInt("fps")<=0

@@ -5,6 +5,7 @@ import io.github.alexsh.chattersvshorrors.characters.Progression;
 import io.github.alexsh.chattersvshorrors.events.Attempt;
 import io.github.alexsh.chattersvshorrors.events.EventData;
 import io.github.alexsh.chattersvshorrors.events.Rest;
+import io.github.alexsh.chattersvshorrors.events.Combat;
 import java.nio.file.Path;
 import java.util.*;
 
@@ -35,21 +36,27 @@ public final class Demo {
         }
     }
 
-    public record Label(String text, long hp, long maxHp, long xp, Attempt.State state) {}
+    public record Label(String nick,String description,long level,boolean corrupted,
+                        long hp,long maxHp,long xp,Attempt.State state) {}
+    public record Enemy(int id,Point feet,int direction,boolean walking,long since,String sprites,long hp) {}
+    public record Hit(Point feet,long damage,long tick,int attacker) {}
+    public record CombatFrame(List<Enemy> enemies,List<Hit> hits) {
+        public static final CombatFrame EMPTY = new CombatFrame(List.of(),List.of());
+    }
     public record Flash(EventData.Effect effect, Point anchor, long tick) {
         public double left(int width) { return anchor.x()+effect.dx()-width/2d; }
         public double bottom() { return anchor.y()+effect.dy(); }
     }
     public record Corpse(int id, Point feet, String spriteSet, long since) {}
     public record Frame(long tick, long published, List<Actor> actors, Map<Integer,Label> labels,
-                        List<String> messages, List<Flash> flashes, List<Corpse> corpses) {}
+                        List<String> messages, List<Flash> flashes, List<Corpse> corpses,CombatFrame combat) {}
 
     public static boolean accepts(String[] args) {
         return args.length>0 && (args[0].equals("--demo") || usesEvents(args));
     }
 
     private static boolean usesEvents(String[] args) {
-        return args.length>0 && Set.of("--events","--camp","--fishing").contains(args[0]);
+        return args.length>0 && Set.of("--events","--camp","--fishing","--hunt").contains(args[0]);
     }
 
     static final class Hero {
@@ -120,10 +127,18 @@ public final class Demo {
     }
 
     public Demo(Path assets, String[] args, Catalog catalog, EventData data) {
+        this(assets,args,catalog,data,usesEvents(args) ? Combat.load(assets,false) : null);
+    }
+
+    public Demo(Path assets,String[] args,Catalog catalog,EventData data,Combat combat) {
         boolean controlled = usesEvents(args);
-        Options options = controlled ? new Options(args[0].equals("--fishing") ? 14 : 30,42) : Options.parse(args);
+        Options options = controlled ? new Options(switch (args[0]) {
+            case "--fishing" -> 14;
+            case "--hunt" -> 11;
+            default -> 30;
+        },42) : Options.parse(args);
         nav = Navigation.load(assets,catalog);
-        events = controlled ? new EventRun(assets,args,data,options.seed()) : null;
+        events = controlled ? new EventRun(args,data,combat,options.seed()) : null;
         random = new SplittableRandom(options.seed());
         System.out.println("Demo heroes="+options.count()+" seed="+options.seed());
         for (int i=1;i<=options.count();i++) {
@@ -150,13 +165,15 @@ public final class Demo {
             var c = h.character;
             var job = c.snapshot().job();
             var personality = c.snapshot().personality();
-            String text = h.nick()+" "+(en ? job.englishName() : job.fields().get("name"))+" "
-                +(en ? personality.englishName() : personality.fields().get("name"))+" Lvl "+c.level();
-            labels.put(h.id,new Label(text,c.hp(),c.stats().maxHp(),c.xp(),h.state()));
+            String description = (en ? job.englishName() : job.fields().get("name"))+" "
+                +(en ? personality.englishName() : personality.fields().get("name"));
+            labels.put(h.id,new Label(h.nick(),description,c.level(),!c.snapshot().effects().isEmpty(),
+                c.hp(),c.stats().maxHp(),c.xp(),h.state()));
         }
         frame = new Frame(tick,System.nanoTime(),List.copyOf(actors),Map.copyOf(labels),
             events==null ? List.of() : events.journal.lines(),events==null ? List.of() : List.copyOf(events.flashes),
-            events==null ? List.of() : List.copyOf(events.corpses));
+            events==null ? List.of() : List.copyOf(events.corpses),
+            events==null ? CombatFrame.EMPTY : events.combatFrame());
     }
 
     public Frame frame() { return frame; }
@@ -193,6 +210,7 @@ public final class Demo {
         var free = new EnumMap<Activity,List<Target>>(Activity.class);
         for (Target t : nav.targets) {
             if (events!=null && events.fishing && !h.returning && t.activity()!=Activity.FISH) continue;
+            if (events!=null && events.hunting && !h.returning && t.activity()!=Activity.HUNT) continue;
             if ((t.activity()==Activity.REST)==h.returning && !owners.containsKey(t.id()))
                 free.computeIfAbsent(t.activity(),ignored -> new ArrayList<>()).add(t);
         }
@@ -210,6 +228,12 @@ public final class Demo {
         if (events!=null && tick==events.alarm) events.cancelAll(this);
         var traces = new HashMap<Integer,List<Point>>();
         for (var h : heroes) {
+            if (h.state()==Attempt.State.PVE_COMBAT) {
+                var previous = h.feet;
+                events.moveHunter(h,tick,nav.speed/10);
+                traces.put(h.id,List.of(previous,h.feet));
+                continue;
+            }
             if (h.finished) {
                 traces.put(h.id,List.of(h.feet));
                 continue;

@@ -4,6 +4,7 @@ import io.github.alexsh.chattersvshorrors.simulation.LiveSession;
 import io.github.alexsh.chattersvshorrors.navigation.Demo;
 import io.github.alexsh.chattersvshorrors.characters.Catalog;
 import io.github.alexsh.chattersvshorrors.events.EventData;
+import io.github.alexsh.chattersvshorrors.events.Combat;
 import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.Texture;
@@ -18,7 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class Main extends ApplicationAdapter {
-    private static final Demo.Frame EMPTY = new Demo.Frame(0,0,List.of(),java.util.Map.of(),List.of(),List.of(),List.of());
+    private static final Demo.Frame EMPTY = new Demo.Frame(0,0,List.of(),java.util.Map.of(),List.of(),List.of(),List.of(),Demo.CombatFrame.EMPTY);
     private record Draw(WorldMap.Placement item, TextureRegion[] regions) {}
 
     private final List<Texture> textures = new ArrayList<>();
@@ -49,15 +50,16 @@ public class Main extends ApplicationAdapter {
         Path assets = file.getParent().getParent();
         Catalog catalog = Catalog.load(assets,true);
         EventData data = EventData.load(assets,true);
+        Combat combat = Combat.load(assets,true);
         if (Demo.accepts(arguments)) {
-            demo = new Demo(assets,arguments,catalog,data);
+            demo = new Demo(assets,arguments,catalog,data,combat);
             english = arguments.length>1 && arguments[1].equalsIgnoreCase("EN");
         }
         WorldMap map = WorldLoader.load(file);
         try {
             viewport = new FitViewport(WorldMap.WIDTH, WorldMap.HEIGHT);
             batch = new SpriteBatch();
-            overlay = new Overlay(data,textures);
+            overlay = new Overlay(data,textures,Overlay.Settings.load(assets.resolveSibling("config/settings.json")));
             var sheets = new java.util.HashMap<WorldMap.Atlas, TextureRegion[]>();
             for (var atlas : map.atlases()) sheets.put(atlas, loadSheet(atlas));
             for (var item : map.placements()) scene.add(new Draw(item, sheets.get(item.tile().atlas())));
@@ -65,7 +67,7 @@ public class Main extends ApplicationAdapter {
             if (demo == null) {
                 session = LiveSession.start(arguments);
             } else {
-                fighters = new FighterView(assets, demo.frame(), textures);
+                fighters = new FighterView(assets, demo.frame(), textures,combat);
                 session = startDemo(demo);
             }
         } catch (RuntimeException e) {

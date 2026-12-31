@@ -89,6 +89,19 @@ public final class Attempt {
         next(tick);
     }
 
+    public void won(long tick,boolean atTarget) {
+        if (state!=State.PVE_COMBAT) throw new IllegalStateException("No hunt");
+        if (atTarget || tick>=budgetEnd) next(tick);
+        else stop(State.MOVING);
+    }
+
+    public void returning(long tick,boolean arrived) {
+        if (state!=State.MOVING) throw new IllegalStateException("Not returning");
+        if (arrived || tick>=budgetEnd) next(tick);
+    }
+
+    public void killed() { stop(State.DEAD); }
+
     private void stop(State value) {
         state = value;
         due = Long.MAX_VALUE;

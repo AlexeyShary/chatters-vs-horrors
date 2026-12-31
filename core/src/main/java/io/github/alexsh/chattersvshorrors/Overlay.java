@@ -14,11 +14,38 @@ import java.awt.font.LineBreakMeasurer;
 import java.awt.font.TextAttribute;
 import java.awt.font.TextLayout;
 import java.awt.image.BufferedImage;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import com.badlogic.gdx.utils.JsonReader;
 import java.text.AttributedString;
 import java.util.*;
 import java.util.List;
 
 final class Overlay {
+    record Settings(boolean showDamage,boolean showDodge) {
+        static Settings load(Path file) {
+            if (Files.notExists(file)) return new Settings(true,true);
+            try {
+                var json = new JsonReader().parse(Files.readString(file));
+                if (!json.isObject()) throw new IllegalArgumentException("Expected object");
+                for (String key : List.of("showDamage","showDodge"))
+                    if (json.has(key) && !json.get(key).isBoolean()) throw new IllegalArgumentException(key+" must be boolean");
+                return new Settings(json.getBoolean("showDamage",true),json.getBoolean("showDodge",true));
+            } catch (Exception ex) {
+                throw new IllegalArgumentException(file+": "+ex.getMessage(),ex);
+            }
+        }
+
+        String text(long damage,boolean en) {
+            if (damage==0) return showDodge ? (en ? "Dodge" : "Уворот") : null;
+            return showDamage ? Long.toString(damage) : null;
+        }
+    }
+
+    private final Settings settings;
+    private final Map<String,Texture> floating = new HashMap<>();
+    private static final int LABEL_HEIGHT = 40, BAR_Y = 30;
+    private static final float HEIGHT = LABEL_HEIGHT/2f, STEP = HEIGHT+1;
     private static final int PANEL_WIDTH = 452, PANEL_HEIGHT = 348;
     private static final Font LABEL = new Font("Dialog",Font.BOLD,11);
     private static final Font BODY = new Font("Dialog",Font.PLAIN,13);
@@ -35,7 +62,8 @@ final class Overlay {
     private final Map<Integer,java.awt.geom.Point2D.Float> campLabels = new HashMap<>();
     private final Map<Integer,Texture> campNumbers = new HashMap<>();
 
-    Overlay(EventData data,List<Texture> textures) {
+    Overlay(EventData data,List<Texture> textures,Settings settings) {
+        this.settings = settings;
         for (var effect : data.effects().values()) {
             var texture = new Texture(new FileHandle(effect.sheet().toFile()));
             textures.add(texture);
@@ -79,22 +107,64 @@ final class Overlay {
         return upload(image);
     }
 
-    static BufferedImage label(Demo.Label label) {
-        int width = (int)Math.ceil(LABEL.getStringBounds(label.text(),
-            new java.awt.font.FontRenderContext(null,true,false)).getWidth())+8;
-        var image = new BufferedImage(width,23,BufferedImage.TYPE_INT_ARGB);
-        var g = graphics(image,LABEL);
+    private static int width(String text) {
+        return (int)Math.ceil(LABEL.getStringBounds(text,new java.awt.font.FontRenderContext(null,true,false)).getWidth());
+    }
+
+    private static void outlined(Graphics2D g,String text,int x,int y,Color color) {
         g.setColor(INK);
         for (int dx=-1;dx<=1;dx++) for (int dy=-1;dy<=1;dy++)
-            g.drawString(label.text(),4+dx,12+dy);
-        g.setColor(Color.WHITE);
-        g.drawString(label.text(),4,12);
+            g.drawString(text,x+dx,y+dy);
+        g.setColor(color);
+        g.drawString(text,x,y);
+    }
+
+    private static void skull(Graphics2D g,int x,int y) {
         g.setColor(INK);
-        g.fillRect(width/2-16,16,32,7);
+        g.fillRoundRect(x,y,11,9,5,5);
+        g.fillRect(x+2,y+7,7,4);
+        g.setColor(new Color(235,196,255));
+        g.fillRoundRect(x+1,y+1,9,7,4,4);
+        g.fillRect(x+3,y+7,5,3);
+        g.setColor(INK);
+        g.fillRect(x+2,y+4,3,2);
+        g.fillRect(x+6,y+4,3,2);
+        g.fillRect(x+5,y+6,1,1);
+        g.fillRect(x+4,y+9,1,1);
+        g.fillRect(x+6,y+9,1,1);
+    }
+
+    private static int statusWidth(Demo.Label label) {
+        return (label.corrupted() ? 14 : 0)+36+width("Lvl "+label.level());
+    }
+
+    static int barX(Demo.Label label,int width) {
+        return (width-statusWidth(label))/2+(label.corrupted() ? 14 : 0);
+    }
+
+    static BufferedImage label(Demo.Label label) {
+        int width = Math.max(statusWidth(label),Math.max(width(label.nick()),width(label.description())))+6;
+        var image = new BufferedImage(width,LABEL_HEIGHT,BufferedImage.TYPE_INT_ARGB);
+        var g = graphics(image,LABEL);
+        outlined(g,label.nick(),(width-width(label.nick()))/2,11,Color.WHITE);
+        outlined(g,label.description(),(width-width(label.description()))/2,24,new Color(255,235,195));
+        int x = barX(label,width);
+        if (label.corrupted()) skull(g,x-14,BAR_Y-2);
+        g.setColor(INK);
+        g.fillRect(x,BAR_Y,32,7);
         g.setColor(new Color(95,222,128));
-        g.fillRect(width/2-15,17,(int)Math.round(30d*label.hp()/label.maxHp()),5);
+        g.fillRect(x+1,BAR_Y+1,(int)Math.round(30d*label.hp()/label.maxHp()),5);
+        outlined(g,"Lvl "+label.level(),x+36,37,Color.WHITE);
         g.dispose();
         return image;
+    }
+
+    private static Texture popup(String text) {
+        var image = new BufferedImage(width(text)+8,17,BufferedImage.TYPE_INT_ARGB);
+        var g = graphics(image,LABEL);
+        outlined(g,text,4,12,Character.isDigit(text.charAt(0)) ? new Color(255,119,87) : Color.CYAN);
+        g.dispose();
+        return upload(image);
     }
 
     static BufferedImage journal(List<String> lines,boolean english) {
@@ -145,13 +215,13 @@ final class Overlay {
         for (boolean west : new boolean[]{true,false}) {
             var column = new ArrayList<>(west ? resting.subList(0,split) : resting.subList(split,resting.size()));
             column.sort(Comparator.comparingDouble(a -> a.feet().y()));
-            float height = 13*column.size();
+            float height = STEP*column.size();
             float y = Math.clamp(Math.round(center-height/2),0,WorldMap.HEIGHT-height);
             for (var actor : column) {
                 float w = labels.get(frame.labels().get(actor.id())).getWidth()/2f;
                 float x = Math.clamp(west ? left-w : right,0,WorldMap.WIDTH-w);
                 campLabels.put(actor.id(),new java.awt.geom.Point2D.Float(x,y));
-                y += 13;
+                y += STEP;
             }
         }
     }
@@ -194,16 +264,16 @@ final class Overlay {
             float w = texture.getWidth()/2f;
             var side = campLabels.get(actor.id());
             if (side!=null) {
-                batch.draw(texture,side.x,side.y,w,11.5f);
+                batch.draw(texture,side.x,side.y,w,HEIGHT);
                 var number = campNumbers.computeIfAbsent(actor.id(),Overlay::campNumber);
                 batch.draw(number,(float)pos.x()-5,(float)pos.y()+27,10,7);
                 batch.draw(texture,(float)pos.x()-5,(float)pos.y()+24,10,3,
-                    texture.getWidth()/2-16,16,32,7,false,false);
+                    barX(frame.labels().get(actor.id()),texture.getWidth()),BAR_Y,32,7,false,false);
                 continue;
             }
             float x = Math.clamp((float)pos.x()-w/2,0,WorldMap.WIDTH-w);
-            float y = Math.min((float)pos.y()+26,WorldMap.HEIGHT-12);
-            var box = new java.awt.geom.Rectangle2D.Float(x,y,w,11.5f);
+            float y = Math.min((float)pos.y()+26,WorldMap.HEIGHT-HEIGHT);
+            var box = new java.awt.geom.Rectangle2D.Float(x,y,w,HEIGHT);
             // Stagger stationary neighbours without making labels jump as paths cross.
             var state = frame.labels().get(actor.id()).state();
             if (state==Attempt.State.FISHING || state==Attempt.State.CELEBRATING) {
@@ -212,22 +282,38 @@ final class Overlay {
                     for (int shift=0;shift<=4;shift++) {
                         int step = (shift+1)/2;
                         box.x = Math.clamp(x+(shift%2==0 ? step : -step)*w/4,0,WorldMap.WIDTH-w);
-                        box.y = y+12*row;
-                        if (box.y<=WorldMap.HEIGHT-12 && occupied.stream().noneMatch(box::intersects)) break search;
-                        box.y = (float)pos.y()-14-12*row;
+                        box.y = y+STEP*row;
+                        if (box.y<=WorldMap.HEIGHT-HEIGHT && occupied.stream().noneMatch(box::intersects)) break search;
+                        box.y = (float)pos.y()-HEIGHT-2-STEP*row;
                         if (box.y>=0 && occupied.stream().noneMatch(box::intersects)) break search;
-                        box.setRect(x,y,w,11.5f);
+                        box.setRect(x,y,w,HEIGHT);
                     }
                 }
                 occupied.add(box);
             } else if (!actor.walking()) {
-                for (int row=0;row<3 && y+12*row<=WorldMap.HEIGHT-12;row++) {
-                    box.y = y+12*row;
+                for (int row=0;row<3 && y+STEP*row<=WorldMap.HEIGHT-HEIGHT;row++) {
+                    box.y = y+STEP*row;
                     if (occupied.stream().noneMatch(box::intersects)) break;
                 }
                 occupied.add(box);
             }
-            batch.draw(texture,box.x,box.y,w,11.5f);
+            batch.draw(texture,box.x,box.y,w,HEIGHT);
+        }
+        var popups = new ArrayList<java.awt.geom.Rectangle2D.Float>();
+        for (var hit : frame.combat().hits()) {
+            String text = settings.text(hit.damage(),english);
+            if (text==null) continue;
+            var texture = floating.computeIfAbsent(text,Overlay::popup);
+            float age = (float)(frame.tick()-hit.tick()+fraction)/10;
+            float w = texture.getWidth()*.7f;
+            var box = new java.awt.geom.Rectangle2D.Float(
+                Math.clamp((float)hit.feet().x()-w/2,0,WorldMap.WIDTH-w),
+                (float)hit.feet().y()+9+age*12,w,12);
+            while (popups.stream().anyMatch(box::intersects)) box.y += 12;
+            popups.add(box);
+            batch.setColor(1,1,1,Math.min(1,4*(1-age)));
+            batch.draw(texture,box.x,box.y,w,12);
+            batch.setColor(1,1,1,1);
         }
         if (previous!=frame.messages()) {
             if (panel!=null) panel.dispose();
@@ -239,6 +325,8 @@ final class Overlay {
     }
 
     void dispose() {
+        floating.values().forEach(Texture::dispose);
+        floating.clear();
         campNumbers.values().forEach(Texture::dispose);
         campNumbers.clear();
         labels.values().forEach(Texture::dispose);

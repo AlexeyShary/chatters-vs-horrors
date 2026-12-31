@@ -45,12 +45,20 @@ public final class EventReplay extends Main {
             var a = window.frame();
             var b = reference.frame();
             if (!a.labels().equals(b.labels()) || !a.messages().equals(b.messages()) || !a.actors().equals(b.actors())
-                || !a.corpses().equals(b.corpses()) || !a.flashes().equals(b.flashes()))
+                || !a.corpses().equals(b.corpses()) || !a.flashes().equals(b.flashes()) || !a.combat().equals(b.combat()))
                 throw new AssertionError("Replay mismatch at tick "+tick);
             if (!a.flashes().isEmpty()) break;
         }
         super.render();
         if (tick==5) capture("start");
+        if (mode.equals("--hunt")) {
+            var frame = window.frame();
+            if (frame.labels().values().stream().anyMatch(l -> l.state()==Attempt.State.SEEKING)) capture("seeking");
+            if (!frame.combat().enemies().isEmpty()) capture("battle");
+            for (var hit : frame.combat().hits()) capture(hit.damage()==0 ? "dodge" : "damage");
+            if (frame.corpses().stream().anyMatch(c -> c.id()<0 && tick-c.since()>=9)) capture("ghoul");
+            if (frame.labels().values().stream().anyMatch(l -> l.state()==Attempt.State.RESTING)) capture("camp");
+        }
         if (mode.equals("--fishing")) {
             var frame = window.frame();
             if (firstDeath!=null && !frame.corpses().contains(firstDeath)) capture("expired");

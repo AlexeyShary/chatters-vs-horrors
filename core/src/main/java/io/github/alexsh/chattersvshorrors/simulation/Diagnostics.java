@@ -19,7 +19,7 @@ public final class Diagnostics {
             var demo = new Demo(root,args);
             boolean events = !args[0].equals("--demo");
             int ticks = switch (args[0]) {
-                case "--camp", "--fishing" -> 2600;
+                case "--camp", "--fishing", "--hunt" -> 2600;
                 case "--events" -> 2100;
                 default -> 600;
             };

@@ -32,6 +32,10 @@ public final class Journal {
             })));
     }
 
+    public void defeat(String hero,String monster) {
+        add(english ? hero+" was slain by "+monster+"!" : hero+" погиб в бою. Победитель — "+monster+"!");
+    }
+
     public void victory(boolean duel,String winner,String loser,long xp,boolean loserAlive) {
         String result = english ? winner+" defeats "+loser+(duel ? " in a drunken brawl!" : " in battle!")
             : winner+" одерживает победу над "+loser+(duel ? " в пьяной драке!" : " в сражении!");
