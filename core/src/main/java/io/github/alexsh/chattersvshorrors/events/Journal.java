@@ -32,6 +32,15 @@ public final class Journal {
             })));
     }
 
+    public void alert() {
+        add(english ? "Alarm! All heroes to the arena!" : "Тревога! Всем героям на арену!");
+    }
+
+    public void assembly(int count) {
+        if (count==0) add(english ? "No survivors. A new cycle begins." : "Выживших нет. Начинается новый цикл.");
+        else add(english ? "Time to face Horror! Heroes alive: "+count : "Время сразиться с Horror! Живых героев: "+count);
+    }
+
     public void defeat(String hero,String monster) {
         add(english ? hero+" was slain by "+monster+"!" : hero+" погиб в бою. Победитель — "+monster+"!");
     }

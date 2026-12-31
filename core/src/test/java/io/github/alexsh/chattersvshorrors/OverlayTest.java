@@ -10,6 +10,12 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class OverlayTest {
+    @Test void timerFormatsBothLanguages() {
+        assertEquals("До появления босса: 02:00",Overlay.countdown(120,false));
+        assertEquals("Boss arrives in: 00:01",Overlay.countdown(1,true));
+        assertEquals("До появления босса: 09:45",Overlay.countdown(585,false));
+    }
+
     @Test void centeredLabels() throws Exception {
         var preview = new BufferedImage(600,180,BufferedImage.TYPE_INT_RGB);
         var g = preview.createGraphics();

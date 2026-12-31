@@ -2,6 +2,7 @@ package io.github.alexsh.chattersvshorrors;
 
 import io.github.alexsh.chattersvshorrors.simulation.LiveSession;
 import io.github.alexsh.chattersvshorrors.navigation.Demo;
+import io.github.alexsh.chattersvshorrors.navigation.HorrorCycle;
 import io.github.alexsh.chattersvshorrors.characters.Catalog;
 import io.github.alexsh.chattersvshorrors.events.EventData;
 import io.github.alexsh.chattersvshorrors.events.Combat;
@@ -19,7 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class Main extends ApplicationAdapter {
-    private static final Demo.Frame EMPTY = new Demo.Frame(0,0,List.of(),java.util.Map.of(),List.of(),List.of(),List.of(),Demo.CombatFrame.EMPTY);
+    private static final Demo.Frame EMPTY = new Demo.Frame(0,0,List.of(),java.util.Map.of(),List.of(),List.of(),List.of(),Demo.CombatFrame.EMPTY,HorrorCycle.Snapshot.OFF);
     private record Draw(WorldMap.Placement item, TextureRegion[] regions) {}
 
     private final List<Texture> textures = new ArrayList<>();

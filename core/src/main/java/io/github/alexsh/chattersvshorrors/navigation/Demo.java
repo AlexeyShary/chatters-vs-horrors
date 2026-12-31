@@ -12,12 +12,21 @@ import java.util.*;
 import static io.github.alexsh.chattersvshorrors.navigation.Navigation.*;
 
 public final class Demo {
-    public record Options(int count, long seed) {
+    public record Options(int count, long seed, Integer timer) {
         public static Options parse(String[] args) {
-            if (args.length > 3) throw new IllegalArgumentException("Usage: "+args[0]+" [count [seed]]");
-            int count = args.length >= 2 ? Integer.parseInt(args[1]) : 10;
+            var positional = new ArrayList<String>();
+            Integer timer = null;
+            for (int i=1;i<args.length;i++) {
+                if (args[i].equals("--timer") && args[0].equals("--demo")) {
+                    if (timer!=null || ++i==args.length)
+                        throw new IllegalArgumentException("Specify --timer once with seconds or mm:ss");
+                    timer = HorrorCycle.parseTimer(args[i]);
+                } else positional.add(args[i]);
+            }
+            if (positional.size()>2) throw new IllegalArgumentException("Usage: "+args[0]+" [count [seed]]");
+            int count = positional.isEmpty() ? 10 : Integer.parseInt(positional.getFirst());
             if (count < 1 || count > 30) throw new IllegalArgumentException("Demo requires 1 to 30 heroes");
-            return new Options(count, args.length > 2 ? Long.parseLong(args[2]) : 42);
+            return new Options(count,positional.size()==2 ? Long.parseLong(positional.getLast()) : 42,timer);
         }
     }
 
@@ -49,14 +58,15 @@ public final class Demo {
     }
     public record Corpse(int id, Point feet, String spriteSet, long since) {}
     public record Frame(long tick, long published, List<Actor> actors, Map<Integer,Label> labels,
-                        List<String> messages, List<Flash> flashes, List<Corpse> corpses,CombatFrame combat) {}
+                        List<String> messages, List<Flash> flashes, List<Corpse> corpses,CombatFrame combat,
+                        HorrorCycle.Snapshot cycle) {}
 
     public static boolean accepts(String[] args) {
         return args.length>0 && (args[0].equals("--navigation") || usesEvents(args));
     }
 
     private static boolean usesEvents(String[] args) {
-        return args.length>0 && Set.of("--demo","--events","--camp","--fishing","--hunt","--tavern").contains(args[0]);
+        return args.length>0 && Set.of("--demo","--cycle","--events","--camp","--fishing","--hunt","--tavern").contains(args[0]);
     }
 
     static final class Hero {
@@ -114,11 +124,13 @@ public final class Demo {
     }
 
     final Navigation nav;
+    final long seed;
     final List<Hero> heroes = new ArrayList<>();
     final Map<String,Integer> owners = new HashMap<>();
     private final SplittableRandom random;
     private volatile Frame frame;
     private final EventRun events;
+    private final HorrorCycle cycle;
 
     public Demo(Path assets, String[] args) {
         this(assets,args,Catalog.load(assets,false));
@@ -139,10 +151,13 @@ public final class Demo {
             case "--hunt" -> 11;
             case "--tavern" -> 23;
             default -> 30;
-        },42) : Options.parse(args);
+        },42,null) : Options.parse(args);
         nav = Navigation.load(assets,catalog);
         events = usesEvents(args) ? new EventRun(args,data,combat,options.seed()) : null;
-        random = new SplittableRandom(options.seed());
+        cycle = events!=null && (events.mixed || events.cycling)
+            ? HorrorCycle.load(assets.resolve("data/simulation.csv"),events.cycling,options.timer()) : null;
+        seed = options.seed();
+        random = new SplittableRandom(seed);
         System.out.println("Demo heroes="+options.count()+" seed="+options.seed());
         for (int i=1;i<=options.count();i++) {
             var profile = catalog.generate(random);
@@ -176,7 +191,8 @@ public final class Demo {
         frame = new Frame(tick,System.nanoTime(),List.copyOf(actors),Map.copyOf(labels),
             events==null ? List.of() : events.journal.lines(),events==null ? List.of() : List.copyOf(events.flashes),
             events==null ? List.of() : List.copyOf(events.corpses),
-            events==null ? CombatFrame.EMPTY : events.combatFrame());
+            events==null ? CombatFrame.EMPTY : events.combatFrame(),
+            cycle==null ? HorrorCycle.Snapshot.OFF : cycle.snapshot(this,tick));
     }
 
     public Frame frame() { return frame; }
@@ -230,8 +246,15 @@ public final class Demo {
     // Only the simulation thread changes paths or reservations.
     public void tick(long tick) {
         if (events!=null && tick==events.alarm) events.cancelAll(this);
+        boolean gathering = cycle!=null && cycle.advance(this,events,tick);
         var traces = new HashMap<Integer,List<Point>>();
         for (var h : heroes) {
+            if (gathering) {
+                traces.put(h.id,h.move(nav.speed/10));
+                h.walking = !h.path.isEmpty();
+                if (!h.walking) h.facing = Hunt.direction(h.feet,nav.boss);
+                continue;
+            }
             if (h.duel!=null) {
                 traces.put(h.id,h.duel.move(h,tick,nav.speed/10));
                 continue;
@@ -265,7 +288,10 @@ public final class Demo {
             }
             traces.put(h.id,trace);
         }
-        if (events!=null) events.advance(this,tick);
+        if (events!=null) {
+            events.expireVisuals(tick);
+            if (!gathering) events.advance(this,tick);
+        }
         var actors = heroes.stream().map(h -> {
             var previous = frame.labels().get(h.id);
             if (previous!=null && previous.state()!=h.state()) h.since = tick;

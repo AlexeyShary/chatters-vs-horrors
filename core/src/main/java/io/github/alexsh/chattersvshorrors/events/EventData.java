@@ -9,7 +9,7 @@ import java.util.*;
 
 public record EventData(Map<String,Activity> activities, Map<String,Effect> effects, Timing timing) {
     public record Timing(int celebration, int corpse) {
-        private static int duration(List<Csv.Row> rows,String key) {
+        public static int duration(List<Csv.Row> rows,String key) {
             Csv.Row found = null;
             for (var row : rows) {
                 if (!row.required("id").equals(key)) continue;

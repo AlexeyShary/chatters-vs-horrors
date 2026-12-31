@@ -7,6 +7,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import io.github.alexsh.chattersvshorrors.events.EventData;
 import io.github.alexsh.chattersvshorrors.navigation.Demo;
+import io.github.alexsh.chattersvshorrors.navigation.HorrorCycle;
 
 import java.awt.*;
 import java.awt.font.LineBreakMeasurer;
@@ -56,6 +57,9 @@ final class Overlay {
     private long observed = -1;
     private final Map<Demo.Label,Texture> labels = new HashMap<>();
     private Texture panel;
+    private Texture timer;
+    private long displayedSeconds = -1;
+    private boolean red;
     private List<String> previous;
 
     Overlay(EventData data,List<Texture> textures,Settings settings) {
@@ -183,6 +187,37 @@ final class Overlay {
         return image;
     }
 
+    static String countdown(long seconds,boolean english) {
+        return (english ? "Boss arrives in: " : "До появления босса: ")
+            + String.format(Locale.ROOT,"%02d:%02d",seconds/60,seconds%60);
+    }
+
+    private void drawTimer(SpriteBatch batch,HorrorCycle.Snapshot cycle,boolean english) {
+        if (cycle.remainingTicks()==0) return;
+        boolean alert = cycle.phase()==HorrorCycle.Phase.ALERT;
+        if (timer==null || displayedSeconds!=cycle.seconds() || red!=alert) {
+            if (timer!=null) timer.dispose();
+            displayedSeconds = cycle.seconds();
+            red = alert;
+            String text = countdown(displayedSeconds,english);
+            Font font = LABEL.deriveFont(19f);
+            int width = (int)Math.ceil(font.getStringBounds(text,
+                new java.awt.font.FontRenderContext(null,true,false)).getWidth())+32;
+            var image = new BufferedImage(width,38,BufferedImage.TYPE_INT_ARGB);
+            var g = graphics(image,font);
+            var color = red ? new Color(255,87,75) : GOLD;
+            g.setColor(new Color(18,16,24,213));
+            g.fillRoundRect(0,0,width-1,37,12,12);
+            g.setColor(color);
+            g.drawRoundRect(0,0,width-1,37,12,12);
+            outlined(g,text,(width-g.getFontMetrics().stringWidth(text))/2,26,red ? color : new Color(255,235,195));
+            g.dispose();
+            timer = upload(image);
+        }
+        float w = timer.getWidth()/2f;
+        batch.draw(timer,(WorldMap.WIDTH-w)/2,WorldMap.HEIGHT-25,w,19);
+    }
+
     void draw(SpriteBatch batch,Demo.Frame frame,boolean english,long now) {
         double fraction = Math.clamp((System.nanoTime()-frame.published())/100_000_000d,0,1);
         for (var flash : frame.flashes()) {
@@ -223,6 +258,7 @@ final class Overlay {
             batch.draw(texture,(float)hit.feet().x()-w/2,(float)hit.feet().y()+9+age*12,w,12);
             batch.setColor(1,1,1,1);
         }
+        drawTimer(batch,frame.cycle(),english);
         if (previous!=frame.messages()) {
             if (panel!=null) panel.dispose();
             panel = upload(journal(frame.messages(),english));
@@ -235,6 +271,7 @@ final class Overlay {
     void dispose() {
         floating.values().forEach(Texture::dispose);
         floating.clear();
+        if (timer!=null) timer.dispose();
         labels.values().forEach(Texture::dispose);
         labels.clear();
         if (panel!=null) panel.dispose();

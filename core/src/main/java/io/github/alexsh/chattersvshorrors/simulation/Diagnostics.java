@@ -18,12 +18,15 @@ public final class Diagnostics {
             var root = java.nio.file.Path.of(System.getProperty("assetsDir", "assets"));
             var demo = new Demo(root,args);
             boolean events = !args[0].equals("--navigation");
-            int ticks = switch (args[0]) {
-                case "--demo", "--tavern", "--camp", "--fishing", "--hunt" -> 2600;
+            long ticks = switch (args[0]) {
+                case "--cycle", "--demo" -> demo.frame().cycle().remainingTicks()+600;
+                case "--tavern", "--camp", "--fishing", "--hunt" -> 2600;
                 case "--events" -> 2100;
                 default -> 600;
             };
             new Simulation(Scenario.parse(0, "EMPTY")).run(ticks, state -> demo.tick(state.tick()));
+            if (demo.frame().cycle().phase()!=io.github.alexsh.chattersvshorrors.navigation.HorrorCycle.Phase.OFF)
+                System.out.println("CYCLE "+demo.frame().cycle());
             if (events) System.out.println("FINAL survivors="+demo.frame().actors().size()
                 +" messages="+demo.frame().messages().size());
             return;

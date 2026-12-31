@@ -99,14 +99,15 @@ tasks.register('demo30', JavaExec) {
 
 tasks.register('demo15', JavaExec) {
   group = 'application'
-  description = 'Run the map demo with 15 heroes and random seed.'
+  description = 'Run the map demo with 15 heroes and the default seed.'
   mainClass.set(application.mainClass)
   classpath = sourceSets.main.runtimeClasspath
-  args '--demo', '15'
+  args '--demo', '15', "--timer", "02:00"
 }
 
 tasks.withType(JavaExec).configureEach {
   if (name != 'run' && name != 'demo30' && name != 'demo15') return
+  if (name != 'run' && project.hasProperty('timer')) args '--timer', project.property('timer')
   workingDir = rootProject.file('assets').path
 // You can uncomment the next line if your IDE claims a build failure even when the app closed properly.
   //setIgnoreExitValue(true)

@@ -17,26 +17,26 @@ import java.util.Set;
 public final class EventReplay extends Main {
     private final String language;
     private final String mode;
-    private final int limit;
+    private final String[] inputs;
+    private long limit;
     private final Set<String> captures = new HashSet<>();
     private Demo window, reference;
-    private int tick;
+    private long tick;
     private Demo.Corpse firstDeath;
 
-    private EventReplay(String language,String mode) {
-        super(arguments(mode,language));
+    private EventReplay(String language,String[] inputs) {
+        super(inputs);
         this.language = language;
-        this.mode = mode;
+        this.inputs = inputs;
+        this.mode = inputs[0];
         limit = mode.equals("--events") ? 2100 : 2600;
-    }
-
-    private static String[] arguments(String mode,String language) {
-        return mode.equals("--demo") ? new String[]{mode,"30","42"} : new String[]{mode,language};
     }
 
     @Override protected LiveSession startDemo(Demo demo) {
         window = demo;
-        reference = new Demo(Path.of("").toAbsolutePath(),arguments(mode,language));
+        reference = new Demo(Path.of("").toAbsolutePath(),inputs);
+        if (mode.equals("--cycle") || mode.equals("--demo"))
+            limit = demo.frame().cycle().remainingTicks()+600;
         return null;
     }
 
@@ -44,17 +44,26 @@ public final class EventReplay extends Main {
 
     @Override public void render() {
         for (int step=0;step<5 && tick<limit;step++) {
+            var phase = window.frame().cycle().phase();
             reference.tick(++tick);
             window.tick(tick);
             var a = window.frame();
             var b = reference.frame();
-            if (!a.labels().equals(b.labels()) || !a.messages().equals(b.messages()) || !a.actors().equals(b.actors())
+            if (!a.cycle().equals(b.cycle()) || !a.labels().equals(b.labels()) || !a.messages().equals(b.messages()) || !a.actors().equals(b.actors())
                 || !a.corpses().equals(b.corpses()) || !a.flashes().equals(b.flashes()) || !a.combat().equals(b.combat()))
                 throw new AssertionError("Replay mismatch at tick "+tick);
-            if (!a.flashes().isEmpty()) break;
+            if (!a.flashes().isEmpty() || a.cycle().phase()!=phase || tick%50==0) break;
         }
         super.render();
         if (tick==5) capture("start");
+        switch (window.frame().cycle().phase()) {
+            case ALERT -> {
+                capture("alert");
+                if (window.frame().cycle().seconds()<=10) capture("march");
+            }
+            case ASSEMBLY -> capture("assembly");
+            default -> {}
+        }
         if (mode.equals("--demo") || mode.equals("--hunt")) {
             var frame = window.frame();
             if (frame.labels().values().stream().anyMatch(l -> l.state()==Attempt.State.SEEKING)) capture("seeking");
@@ -123,7 +132,12 @@ public final class EventReplay extends Main {
         config.disableAudio(true);
         config.useVsync(false);
         config.setForegroundFPS(0);
-        var replay = new EventReplay(args.length==0 ? "RU" : args[0],args.length>1 ? args[1] : "--events");
+        String language = args.length==0 ? "RU" : args[0];
+        String mode = args.length>1 ? args[1] : "--events";
+        String[] inputs = mode.equals("--demo")
+            ? (args.length>2 ? java.util.Arrays.copyOfRange(args,1,args.length) : new String[]{mode,"30","42"})
+            : new String[]{mode,language};
+        var replay = new EventReplay(language,inputs);
         new Lwjgl3Application(replay,config);
         if (replay.tick!=replay.limit) throw new AssertionError("Replay interrupted");
     }
