@@ -56,7 +56,7 @@ public final class Demo {
     }
 
     private static boolean usesEvents(String[] args) {
-        return args.length>0 && Set.of("--demo","--events","--camp","--fishing","--hunt").contains(args[0]);
+        return args.length>0 && Set.of("--demo","--events","--camp","--fishing","--hunt","--tavern").contains(args[0]);
     }
 
     static final class Hero {
@@ -72,10 +72,12 @@ public final class Demo {
 
         final Progression character;
         Attempt attempt;
+        Duel duel;
         Rest rest;
         boolean finished;
 
         Attempt.State state() {
+            if (duel!=null && !duel.started()) return Attempt.State.MOVING;
             if (rest!=null) return Attempt.State.RESTING;
             if (attempt!=null) return attempt.state();
             if (finished) return Attempt.State.CANCELLED;
@@ -135,6 +137,7 @@ public final class Demo {
         Options options = scripted ? new Options(switch (args[0]) {
             case "--fishing" -> 14;
             case "--hunt" -> 11;
+            case "--tavern" -> 23;
             default -> 30;
         },42) : Options.parse(args);
         nav = Navigation.load(assets,catalog);
@@ -209,7 +212,7 @@ public final class Demo {
     private void choose(Hero h) {
         var free = new EnumMap<Activity,List<Target>>(Activity.class);
         for (Target t : nav.targets) {
-            if (events!=null && events.mixed && t.activity()==Activity.DRINK) continue;
+            if (events!=null && events.tavern && !h.returning && t.activity()!=Activity.DRINK) continue;
             if (events!=null && events.fishing && !h.returning && t.activity()!=Activity.FISH) continue;
             if (events!=null && events.hunting && !h.returning && t.activity()!=Activity.HUNT) continue;
             if ((t.activity()==Activity.REST)==h.returning && !owners.containsKey(t.id()))
@@ -229,6 +232,10 @@ public final class Demo {
         if (events!=null && tick==events.alarm) events.cancelAll(this);
         var traces = new HashMap<Integer,List<Point>>();
         for (var h : heroes) {
+            if (h.duel!=null) {
+                traces.put(h.id,h.duel.move(h,tick,nav.speed/10));
+                continue;
+            }
             if (h.state()==Attempt.State.PVE_COMBAT) {
                 var previous = h.feet;
                 events.moveHunter(h,tick,nav.speed/10);

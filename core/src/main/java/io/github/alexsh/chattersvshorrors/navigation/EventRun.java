@@ -6,10 +6,7 @@ import static io.github.alexsh.chattersvshorrors.events.Attempt.State.*;
 import static io.github.alexsh.chattersvshorrors.events.EventData.*;
 import static io.github.alexsh.chattersvshorrors.navigation.Demo.*;
 
-// Only tavern duels retain the controlled outcome from stage 07.
 final class EventRun {
-    private record Duel(Hero hero, Hero opponent, Event event, long end) {}
-
     private final EventData data;
     private final SplittableRandom rng;
     private final List<Duel> duels = new ArrayList<>();
@@ -20,6 +17,7 @@ final class EventRun {
     private int nextEnemy = -1;
     final boolean hunting;
     final boolean mixed;
+    final boolean tavern;
     final boolean english;
     final boolean camp;
     final boolean fishing;
@@ -33,6 +31,7 @@ final class EventRun {
         this.data = data;
         this.combat = combat;
         hunting = args[0].equals("--hunt");
+        tavern = args[0].equals("--tavern");
         mixed = args[0].equals("--demo");
         camp = args[0].equals("--camp");
         fishing = args[0].equals("--fishing");
@@ -66,6 +65,7 @@ final class EventRun {
     }
 
     void cancelAll(Demo demo) {
+        duels.forEach(Duel::release);
         duels.clear();
         hunts.clear();
         for (Hero h : demo.heroes) {
@@ -80,16 +80,83 @@ final class EventRun {
         if (e.effect()!=null) flashes.add(new Flash(e.effect(),h.feet,tick));
     }
 
-    private void resolve(Duel battle,long tick) {
-        Hero hero = battle.hero, other = battle.opponent;
-        hero.attempt.finishBattle(tick);
-        other.attempt.finishBattle(tick);
-        long xp = battle.event.xp();
-        hero.character.setHp(Math.max(1,hero.character.hp()/2));
-        hero.character.grantXp(xp);
-        other.character.grantXp(xp);
-        journal.victory(true,other.nick(),hero.nick(),xp,true);
-        flash(battle.event,hero,tick);
+    private boolean reserveSeat(Demo demo,Duel.Fighter fighter) {
+        Hero h = fighter.hero;
+        if (demo.reserve(h,fighter.seat)) return true;
+        var free = new ArrayList<>(demo.nav.targets.stream()
+            .filter(t -> t.activity()==Navigation.Activity.DRINK && !demo.owners.containsKey(t.id())).toList());
+        Collections.shuffle(free,rng);
+        for (var seat : free) if (demo.reserve(h,seat)) return true;
+        return false;
+    }
+
+    private void returnToSeat(Demo demo,Duel.Fighter fighter,long tick) {
+        Hero h = fighter.hero;
+        h.walking = false;
+        h.path.clear();
+        if (h.character.hp()==0) h.attempt.killed();
+        else h.attempt.leaveDuel(!h.attempt.expired(tick) && reserveSeat(demo,fighter));
+        finish(demo,h,tick);
+    }
+
+    private void duelStrike(Demo demo,Duel duel,Duel.Fighter from,Duel.Fighter to,long tick) {
+        if (duel.closed) return;
+        hits.add(duel.strike(from,to,tick,strikes));
+        if (!to.defeated()) return;
+        duel.release();
+        duels.remove(duel);
+        boolean alive = to.hero.character.hp()>0;
+        long xp = duel.event.xp();
+        from.hero.character.grantXp(xp);
+        if (alive) to.hero.character.grantXp(xp);
+        journal.victory(true,from.hero.nick(),to.hero.nick(),xp,alive);
+        flash(duel.event,duel.a.hero,tick);
+        returnToSeat(demo,duel.a,tick);
+        returnToSeat(demo,duel.b,tick);
+    }
+
+    private static boolean valid(Demo demo,Hero hero,Point goal) {
+        return demo.heroes.contains(hero) && hero.character.hp()>0 &&
+            (hero.path.isEmpty() ? hero.feet.equals(goal) : hero.path.getLast().equals(goal))
+            && !demo.nav.grid.blocked.get(goal.cell());
+    }
+
+    private void checkArrivals(Demo demo,long tick) {
+        var retries = new ArrayList<Duel.Fighter>();
+        for (var it = duels.iterator(); it.hasNext();) {
+            var duel = it.next();
+            if (duel.started()) {
+                duel.ready(tick);
+                continue;
+            }
+            var hero = duel.a.hero;
+            var other = duel.b.hero;
+            boolean first = valid(demo,hero,duel.arena.a());
+            if (first && valid(demo,other,duel.arena.b())) {
+                if (duel.ready(tick)) journal.event(duel.event,hero.nick(),other.nick());
+                continue;
+            }
+            it.remove();
+            duel.release();
+            if (demo.heroes.contains(other)) returnToSeat(demo,duel.b,tick);
+            if (first && demo.nav.tavern.contains(hero.feet)) {
+                hero.path.clear();
+                hero.walking = false;
+                retries.add(duel.a);
+            } else if (demo.heroes.contains(hero)) returnToSeat(demo,duel.a,tick);
+        }
+        // Finish releasing all cancelled pairs before choosing a replacement.
+        for (var fighter : retries) {
+            var h = fighter.hero;
+            if (!reserveSeat(demo,fighter)) {
+                h.attempt.leaveDuel(false);
+            } else {
+                h.attempt.retryDrink(tick);
+                play(demo,h,tick);
+                if (h.duel==null && h.attempt.state()==DRINKING) h.attempt.leaveDuel(true);
+            }
+            finish(demo,h,tick);
+        }
     }
 
     void advance(Demo demo,long tick) {
@@ -97,15 +164,9 @@ final class EventRun {
         hits.removeIf(hit -> tick-hit.tick()>=10);
         // Keep recent notifications for missed frames. The renderer owns playback time.
         flashes.removeIf(f -> tick-f.tick()>=10);
-        for (var it = duels.iterator(); it.hasNext();) {
-            var battle = it.next();
-            if (tick>=battle.end) {
-                resolve(battle,tick);
-                it.remove();
-            }
-        }
+        checkArrivals(demo,tick);
         for (Hero h : demo.heroes) {
-            if (h.finished) continue;
+            if (h.finished || h.duel!=null || dead.contains(h.id)) continue;
             if (h.rest!=null) {
                 h.character.setHp(h.rest.hpAt(tick));
                 if (h.rest.complete(tick)) {
@@ -135,49 +196,76 @@ final class EventRun {
             h.character.setHp(0);
             corpses.add(new Corpse(h.id,h.feet,h.character.snapshot().job().spriteSet(),tick));
             dead.add(h.id);
-        } else if (camp || fishing || hunting || mixed) {
+        } else if (camp || fishing || hunting || mixed || tavern) {
             h.attempt = null;
             h.returning = true;
         } else h.finished = true;
     }
 
     private void attack(Demo demo,long tick) {
-        var due = new ArrayList<Hunt.Strike>();
-        hunts.values().forEach(h -> h.ready(tick,due));
-        Collections.shuffle(due,ties);
-        for (var strike : due) {
-            var fight = strike.hunt();
-            if (fight.closed) continue;
-            hits.add(fight.strike(strike.player(),tick,strikes));
-            var h = fight.hero;
-            if (h.character.hp()>0 && fight.hp>0) continue;
-            fight.closed = true;
-            hunts.remove(h.id);
-            String name = fight.monster.title(english);
-            if (fight.hp==0) {
-                corpses.add(new Corpse(fight.id,fight.feet,fight.monster.sprites(),tick));
-                h.character.grantXp(fight.monster.xp());
-                journal.victory(false,h.nick(),name,fight.monster.xp(),false);
-                flash(fight.event,h,tick);
-                h.attempt.won(tick,h.feet.equals(h.goal.point()));
-                if (h.attempt.state()==MOVING) {
-                    if (demo.nav.grid.clear(h.feet,h.goal.point())) h.path.add(h.goal.point());
-                    else h.path.addAll(demo.nav.grid.route(h.feet,h.goal.point()));
-                } else h.facing = h.goal.direction();
-            } else {
-                journal.defeat(h.nick(),name);
-                h.attempt.killed();
-            }
-            finish(demo,h,tick);
+        var due = new ArrayList<Runnable>();
+        var huntingHits = new ArrayList<Hunt.Strike>();
+        hunts.values().forEach(h -> h.ready(tick,huntingHits));
+        for (var strike : huntingHits) due.add(() -> huntStrike(demo,strike,tick));
+        for (var duel : duels) {
+            if (!duel.started()) continue;
+            if (duel.a.due==tick) due.add(() -> duelStrike(demo,duel,duel.a,duel.b,tick));
+            if (duel.b.due==tick) due.add(() -> duelStrike(demo,duel,duel.b,duel.a,tick));
         }
+        Collections.shuffle(due,ties);
+        due.forEach(Runnable::run);
+    }
+
+    private void huntStrike(Demo demo,Hunt.Strike strike,long tick) {
+        var fight = strike.hunt();
+        if (fight.closed) return;
+        hits.add(fight.strike(strike.player(),tick,strikes));
+        var h = fight.hero;
+        if (h.character.hp()>0 && fight.hp>0) return;
+        fight.closed = true;
+        hunts.remove(h.id);
+        String name = fight.monster.title(english);
+        if (fight.hp==0) {
+            corpses.add(new Corpse(fight.id,fight.feet,fight.monster.sprites(),tick));
+            h.character.grantXp(fight.monster.xp());
+            journal.victory(false,h.nick(),name,fight.monster.xp(),false);
+            flash(fight.event,h,tick);
+            h.attempt.won(tick,h.feet.equals(h.goal.point()));
+            if (h.attempt.state()==MOVING) {
+                if (demo.nav.grid.clear(h.feet,h.goal.point())) h.path.add(h.goal.point());
+                else h.path.addAll(demo.nav.grid.route(h.feet,h.goal.point()));
+            } else h.facing = h.goal.direction();
+        } else {
+            journal.defeat(h.nick(),name);
+            h.attempt.killed();
+        }
+        finish(demo,h,tick);
+    }
+
+    private Map<Hero,List<Duel.Entry>> options(Demo demo,Hero hero,List<Hero> visitors) {
+        var choices = new LinkedHashMap<Hero,List<Duel.Entry>>();
+        if (hero.attempt.state()!=DRINKING || !demo.nav.tavern.contains(hero.feet)) return choices;
+        var grid = demo.nav.grid;
+        for (var arena : demo.nav.arenas) {
+            if (duels.stream().anyMatch(d -> d.arena.equals(arena)) || !grid.clear(arena.a(),arena.b())) continue;
+            var first = grid.route(hero.feet,arena.a());
+            if (first.isEmpty()) continue;
+            for (var rival : visitors) {
+                if (rival.state()!=DRINKING || rival.duel!=null) continue;
+                var second = grid.route(rival.feet,arena.b());
+                if (second.isEmpty()) continue;
+                choices.computeIfAbsent(rival,k -> new ArrayList<>()).add(new Duel.Entry(rival,arena,first,second));
+            }
+        }
+        return choices;
     }
 
     private void play(Demo demo,Hero hero,long tick) {
-        var visitors = demo.heroes.stream().filter(h -> h!=hero && !dead.contains(h.id)
+        var visitors = demo.heroes.stream().filter(h -> h!=hero && h.character.hp()>0 && !dead.contains(h.id)
             && demo.nav.tavern.contains(h.feet)).toList();
-        var rivals = visitors.stream().filter(h -> h.attempt!=null && h.attempt.state()==DRINKING).toList();
+        var choices = options(demo,hero,visitors);
         var spawn = hero.attempt.state()==SEEKING ? Hunt.spawn(demo.nav.grid,hero.goal,combat.offset()) : null;
-        var available = new Attempt.Availability(!visitors.isEmpty(),!rivals.isEmpty() && duels.size()<demo.nav.pairCount,spawn!=null);
+        var available = new Attempt.Availability(!visitors.isEmpty(),!choices.isEmpty(),spawn!=null);
         Event event = hero.attempt.advance(tick,available);
         if (event==null) return;
         if (event.type()==Type.PVE) {
@@ -186,17 +274,15 @@ final class EventRun {
             journal.event(event,hero.nick(),monster.title(english));
             return;
         }
-        Hero other = switch (event.type()) {
-            case SOCIAL_XP -> visitors.get(rng.nextInt(visitors.size()));
-            case PVP -> rivals.get(rng.nextInt(rivals.size()));
-            default -> null;
-        };
-        journal.event(event,hero.nick(),other==null ? "" : other.nick());
         if (event.type()==Type.PVP) {
-            other.attempt.joinDuel();
-            duels.add(new Duel(hero,other,event,tick+20));
+            var rivals = List.copyOf(choices.keySet());
+            var entries = choices.get(rivals.get(rng.nextInt(rivals.size())));
+            var entry = entries.get(rng.nextInt(entries.size()));
+            duels.add(new Duel(demo,hero,entry,event,combat.playerInterval()));
             return;
         }
+        Hero other = event.type()==Type.SOCIAL_XP ? visitors.get(rng.nextInt(visitors.size())) : null;
+        journal.event(event,hero.nick(),other==null ? "" : other.nick());
         if (event.type()!=Type.INSTANT_DEATH) {
             hero.character.grantXp(event.xp());
             if (other!=null) other.character.grantXp(event.xp());

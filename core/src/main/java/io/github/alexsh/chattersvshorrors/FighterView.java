@@ -27,7 +27,7 @@ final class FighterView {
         }
     }
 
-    private record Clips(Clip walk, Clip idle, Clip fish, Clip celebrating, Clip death, Clip seeking, Clip attack) {}
+    private record Clips(Clip walk, Clip idle, Clip fish, Clip celebrating, Clip death, Clip seeking, Clip attack, Clip drink) {}
     private final Map<String,Clips> sets = new HashMap<>();
     private final List<Pose> poses = new ArrayList<>();
     private int cursor;
@@ -40,7 +40,7 @@ final class FighterView {
                 return new Clips(clip(dir,manifest,"walk",textures),clip(dir,manifest,"idle",textures),
                     clip(dir,manifest,"fish",textures),clip(dir,manifest,"celebrating",textures),
                     clip(dir,manifest,"death",textures),clip(dir,manifest,"seeking",textures),
-                    clip(dir,manifest,"attack",textures));
+                    clip(dir,manifest,"attack",textures),clip(dir,manifest,"drink",textures));
             });
         }
         for (var monster : combat.monsters()) {
@@ -48,7 +48,7 @@ final class FighterView {
                 Path dir = assets.resolve(key);
                 var manifest = new JsonReader().parse(new FileHandle(dir.resolve("animations.json").toFile()));
                 return new Clips(clip(dir,manifest,"walk",textures),clip(dir,manifest,"idle",textures),
-                    null,null,clip(dir,manifest,"death",textures),null,clip(dir,manifest,"attack",textures));
+                    null,null,clip(dir,manifest,"death",textures),null,clip(dir,manifest,"attack",textures),null);
             });
         }
     }
@@ -87,7 +87,8 @@ final class FighterView {
                 case FISHING -> clips.fish();
                 case CELEBRATING -> clips.celebrating();
                 case SEEKING -> clips.seeking();
-                case PVE_COMBAT -> action(clips,actor.walking(),seconds,actor.id(),frame);
+                case DRINKING -> clips.drink();
+                case PVE_COMBAT, PVP_COMBAT -> action(clips,actor.walking(),seconds,actor.id(),frame);
                 default -> actor.walking() ? clips.walk() : clips.idle();
             };
             poses.add(new Pose(actor.id(),actor.position(fraction),clip.at(actor.direction(),seconds)));

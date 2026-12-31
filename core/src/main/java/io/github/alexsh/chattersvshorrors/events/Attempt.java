@@ -100,6 +100,17 @@ public final class Attempt {
         if (arrived || tick>=budgetEnd) next(tick);
     }
 
+    public boolean expired(long tick) { return tick>=budgetEnd; }
+
+    public void leaveDuel(boolean returning) {
+        stop(returning ? State.MOVING : State.TO_CAMP);
+    }
+
+    public void retryDrink(long tick) {
+        state = State.DRINKING;
+        due = tick;
+    }
+
     public void killed() { stop(State.DEAD); }
 
     private void stop(State value) {

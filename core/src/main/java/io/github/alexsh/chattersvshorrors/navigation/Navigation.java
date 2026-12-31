@@ -117,7 +117,8 @@ final class Navigation {
     }
 
     Region tavern;
-    int pairCount;
+    record Arena(String id,Point a,Point b) {}
+    final List<Arena> arenas = new ArrayList<>();
 
     private void validateTavern(List<Target> all) {
         var zones = objects("Zones");
@@ -126,7 +127,7 @@ final class Navigation {
         tavern = shape(zones.getFirst());
         for (var t : all) if (t.activity()==Activity.DRINK)
             check(tavern.contains(t.point()), "ActivityPoints outside TAVERN " + t.id());
-        Map<String, Map<String,Point>> pairs = new HashMap<>();
+        Map<String, Map<String,Point>> pairs = new TreeMap<>();
         for (var o : objects("PvpPoints")) {
             String id = id(o), group = prop(o,"arena_id"), slot = prop(o,"slot");
             Point p = point(o);
@@ -135,9 +136,9 @@ final class Navigation {
                 && pairs.computeIfAbsent(group,k -> new HashMap<>()).put(slot,p)==null, label(o)+" invalid pair");
         }
         check(pairs.size()==2, "PvpPoints expected two pairs");
-        pairCount = pairs.size();
         pairs.forEach((key,pair) -> check(pair.size()==2 && !pair.get("A").equals(pair.get("B"))
             && grid.clear(pair.get("A"),pair.get("B")), "PvpPoints incomplete or blocked "+key));
+        pairs.forEach((key,pair) -> arenas.add(new Arena(key,pair.get("A"),pair.get("B"))));
     }
 
     private List<Element> objects(String name) {

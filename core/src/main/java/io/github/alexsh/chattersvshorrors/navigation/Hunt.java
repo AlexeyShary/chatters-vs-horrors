@@ -55,7 +55,7 @@ final class Hunt {
         schedule(tick);
     }
 
-    private static Direction direction(Point a,Point b) {
+    static Direction direction(Point a,Point b) {
         double dx = b.x()-a.x(), dy = b.y()-a.y();
         if (Math.abs(dx)>Math.abs(dy)) return dx>0 ? Direction.RIGHT : Direction.LEFT;
         return dy>0 ? Direction.TOP : Direction.DOWN;

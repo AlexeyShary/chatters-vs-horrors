@@ -74,7 +74,7 @@ class NavigationTest {
         assertEquals(23,h.feet.x());
     }
 
-    @Test void mixedDemoRepeatsAfterRestWithoutTavern() {
+    @Test void mixedDemoRepeatsAfterRestWithAllActivities() {
         var demo = new Demo(ROOT,new String[]{"--demo","30","0"});
         assertEquals(30,demo.heroes.size());
         var rested = new HashSet<Integer>();
@@ -83,13 +83,13 @@ class NavigationTest {
         for (int tick=1;tick<=2600;tick++) {
             demo.tick(tick);
             for (var h : demo.heroes) {
-                if (h.goal!=null) assertNotEquals(Navigation.Activity.DRINK,h.goal.activity());
                 states.add(h.state());
                 if (h.rest!=null) rested.add(h.id);
                 if (rested.contains(h.id) && h.attempt!=null) repeated = true;
             }
         }
         assertTrue(repeated);
+        assertTrue(states.contains(State.DRINKING));
         assertTrue(states.contains(State.FISHING));
         assertTrue(states.contains(State.PVE_COMBAT));
         assertFalse(demo.frame().messages().isEmpty());

@@ -63,6 +63,14 @@ public final class EventReplay extends Main {
             if (frame.corpses().stream().anyMatch(c -> c.id()<0 && tick-c.since()>=9)) capture("ghoul");
             if (frame.labels().values().stream().anyMatch(l -> l.state()==Attempt.State.RESTING)) capture("camp");
         }
+        if (mode.equals("--tavern")) {
+            var frame = window.frame();
+            var labels = frame.labels().values();
+            if (labels.stream().filter(l -> l.state()==Attempt.State.DRINKING).count()>=15) capture("drinking");
+            if (labels.stream().filter(l -> l.state()==Attempt.State.PVP_COMBAT).count()==4) capture("pairs");
+            if (!frame.combat().hits().isEmpty()) capture("brawl");
+            if (labels.stream().anyMatch(l -> l.state()==Attempt.State.RESTING)) capture("rest");
+        }
         if (mode.equals("--fishing")) {
             var frame = window.frame();
             if (firstDeath!=null && !frame.corpses().contains(firstDeath)) capture("expired");

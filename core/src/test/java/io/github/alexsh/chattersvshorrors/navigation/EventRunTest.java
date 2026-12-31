@@ -98,7 +98,7 @@ class EventRunTest {
         var duel = drink.events().stream().filter(e -> e.type()==EventData.Type.PVP).findFirst().orElseThrow();
         var data = new EventData(Map.of("DRINK",new EventData.Activity("DRINK",10,1,1,List.of(duel))),Map.of(),DATA.timing());
         var demo = run(data,"--events");
-        demo.nav.pairCount = 1;
+        demo.nav.arenas.removeLast();
         demo.heroes.subList(4,30).clear();
         var points = demo.nav.targets.stream().filter(t -> t.activity()==Navigation.Activity.DRINK).toList();
         for (var h : demo.heroes) {
@@ -109,8 +109,8 @@ class EventRunTest {
         demo.tick(1);
         demo.tick(2);
         assertEquals(2,demo.heroes.stream().filter(h -> h.attempt.state()==Attempt.State.PVP_COMBAT).count());
-        assertEquals(1,demo.frame().messages().size());
-        for (int i=3;i<=24;i++) demo.tick(i);
+        assertTrue(demo.frame().messages().isEmpty());
+        for (int i=3;i<=1000 && demo.frame().messages().size()<3;i++) demo.tick(i);
         assertEquals(3,demo.frame().messages().size());
         assertEquals(2,demo.heroes.stream().filter(h -> h.character.xp()==duel.xp()).count());
     }
