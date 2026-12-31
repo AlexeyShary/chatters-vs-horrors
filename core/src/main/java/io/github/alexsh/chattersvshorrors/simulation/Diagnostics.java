@@ -18,7 +18,11 @@ public final class Diagnostics {
             var root = java.nio.file.Path.of(System.getProperty("assetsDir", "assets"));
             var demo = new Demo(root,args);
             boolean events = !args[0].equals("--demo");
-            int ticks = args[0].equals("--camp") ? 2600 : events ? 2100 : 600;
+            int ticks = switch (args[0]) {
+                case "--camp", "--fishing" -> 2600;
+                case "--events" -> 2100;
+                default -> 600;
+            };
             new Simulation(Scenario.parse(0, "EMPTY")).run(ticks, state -> demo.tick(state.tick()));
             if (events) System.out.println("FINAL survivors="+demo.frame().actors().size()
                 +" messages="+demo.frame().messages().size());

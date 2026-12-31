@@ -21,12 +21,13 @@ public final class EventReplay extends Main {
     private final Set<String> captures = new HashSet<>();
     private Demo window, reference;
     private int tick;
+    private Demo.Corpse firstDeath;
 
     private EventReplay(String language,String mode) {
         super(mode,language);
         this.language = language;
         this.mode = mode;
-        limit = mode.equals("--camp") ? 2600 : 2100;
+        limit = mode.equals("--events") ? 2100 : 2600;
     }
 
     @Override protected LiveSession startDemo(Demo demo) {
@@ -43,12 +44,28 @@ public final class EventReplay extends Main {
             window.tick(tick);
             var a = window.frame();
             var b = reference.frame();
-            if (!a.labels().equals(b.labels()) || !a.messages().equals(b.messages()) || !a.actors().equals(b.actors()))
+            if (!a.labels().equals(b.labels()) || !a.messages().equals(b.messages()) || !a.actors().equals(b.actors())
+                || !a.corpses().equals(b.corpses()) || !a.flashes().equals(b.flashes()))
                 throw new AssertionError("Replay mismatch at tick "+tick);
             if (!a.flashes().isEmpty()) break;
         }
         super.render();
         if (tick==5) capture("start");
+        if (mode.equals("--fishing")) {
+            var frame = window.frame();
+            if (firstDeath!=null && !frame.corpses().contains(firstDeath)) capture("expired");
+            if (frame.labels().values().stream().filter(l -> l.state()==Attempt.State.FISHING).count()>=10)
+                capture("fishing");
+            if (frame.labels().values().stream().anyMatch(l -> l.state()==Attempt.State.CELEBRATING))
+                capture("celebrating");
+            if (frame.labels().values().stream().anyMatch(l -> l.state()==Attempt.State.RESTING))
+                capture("camp");
+            for (var body : frame.corpses()) {
+                if (firstDeath==null) firstDeath = body;
+                if (frame.actors().stream().anyMatch(a -> a.feet().equals(body.feet()))) capture("reuse");
+                if (tick-body.since()>=15) capture("body");
+            }
+        }
         if (mode.equals("--camp")) {
             long resting = window.frame().labels().values().stream()
                 .filter(l -> l.state()==Attempt.State.RESTING).count();
@@ -71,7 +88,7 @@ public final class EventReplay extends Main {
         if (!captures.add(name)) return;
         var image = Pixmap.createFromFrameBuffer(0,0,Gdx.graphics.getBackBufferWidth(),Gdx.graphics.getBackBufferHeight());
         try {
-            String prefix = mode.equals("--camp") ? "camp-" : "";
+            String prefix = mode.equals("--events") ? "" : mode.substring(2)+"-";
             var path = Path.of(System.getProperty("captures"),prefix+language+"-"+name+".png");
             PixmapIO.writePNG(Gdx.files.absolute(path.toString()),image,-1,true);
         } finally {

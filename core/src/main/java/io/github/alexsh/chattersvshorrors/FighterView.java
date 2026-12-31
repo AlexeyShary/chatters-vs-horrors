@@ -12,14 +12,21 @@ import java.nio.file.Path;
 import java.util.*;
 
 final class FighterView {
-    private record Clip(TextureRegion[][] frames, int fps) {}
-    private record Pose(Demo.Actor actor, Point feet, TextureRegion region) {
+    record Clip(TextureRegion[][] frames, int fps, boolean loop) {
+        TextureRegion at(int direction,double seconds) {
+            var row = frames[frames.length==1 ? 0 : direction];
+            long frame = (long)(seconds*fps);
+            return row[(int)(loop ? frame%row.length : Math.min(frame,row.length-1))];
+        }
+    }
+
+    private record Pose(int id, Point feet, TextureRegion region) {
         void draw(SpriteBatch batch) {
             batch.draw(region,(float)feet.x()-region.getRegionWidth()/2f,(float)feet.y());
         }
     }
 
-    private record Clips(Clip walk, Clip idle) {}
+    private record Clips(Clip walk, Clip idle, Clip fish, Clip celebrating, Clip death) {}
     private final Map<String,Clips> sets = new HashMap<>();
     private final List<Pose> poses = new ArrayList<>();
     private int cursor;
@@ -29,7 +36,9 @@ final class FighterView {
             sets.computeIfAbsent(actor.spriteSet(), key -> {
                 Path dir = assets.resolve(key);
                 var manifest = new JsonReader().parse(new FileHandle(dir.resolve("animations.json").toFile()));
-                return new Clips(clip(dir,manifest,"walk",textures),clip(dir,manifest,"idle",textures));
+                return new Clips(clip(dir,manifest,"walk",textures),clip(dir,manifest,"idle",textures),
+                    clip(dir,manifest,"fish",textures),clip(dir,manifest,"celebrating",textures),
+                    clip(dir,manifest,"death",textures));
             });
         }
     }
@@ -41,11 +50,12 @@ final class FighterView {
         var texture = new Texture(new FileHandle(file.toFile()));
         textures.add(texture);
         int fps = data.getInt("fps");
-        if (w<=0 || h<=0 || fps<=0 || data.getInt("directions")!=4
-            || texture.getWidth()!=w*data.getInt("frames") || texture.getHeight()!=h*4)
+        int directions = data.getInt("directions");
+        if (w<=0 || h<=0 || fps<=0 || (directions!=1 && directions!=4)
+            || texture.getWidth()!=w*data.getInt("frames") || texture.getHeight()!=h*directions)
             throw new IllegalArgumentException("Invalid fighter animation "+file);
         texture.setFilter(Texture.TextureFilter.Nearest,Texture.TextureFilter.Nearest);
-        return new Clip(TextureRegion.split(texture,w,h),fps);
+        return new Clip(TextureRegion.split(texture,w,h),fps,!name.equals("death"));
     }
 
     void prepare(Demo.Frame frame) {
@@ -54,14 +64,21 @@ final class FighterView {
         double fraction = Math.clamp((System.nanoTime()-frame.published())/100_000_000d,0,1);
         for (var actor : frame.actors()) {
             Clips clips = sets.get(actor.spriteSet());
-            Clip clip = actor.walking() ? clips.walk() : clips.idle();
-            var row = clip.frames()[actor.direction()];
+            Clip clip = switch (frame.labels().get(actor.id()).state()) {
+                case FISHING -> clips.fish();
+                case CELEBRATING -> clips.celebrating();
+                default -> actor.walking() ? clips.walk() : clips.idle();
+            };
             double seconds = (frame.tick()-actor.since()+fraction)/10;
-            var region = row[(int)((long)(seconds*clip.fps())%row.length)];
-            poses.add(new Pose(actor,actor.position(fraction),region));
+            poses.add(new Pose(actor.id(),actor.position(fraction),clip.at(actor.direction(),seconds)));
+        }
+        for (var body : frame.corpses()) {
+            var clip = sets.get(body.spriteSet()).death();
+            double seconds = (frame.tick()-body.since()+fraction)/10;
+            poses.add(new Pose(body.id(),body.feet(),clip.at(0,seconds)));
         }
         poses.sort(Comparator.comparingDouble((Pose p) -> p.feet.y()).reversed()
-            .thenComparingInt(p -> p.actor.id()));
+            .thenComparingInt(Pose::id));
     }
 
     // Merge the moving actors into the already sorted static layer. Map objects win ties.

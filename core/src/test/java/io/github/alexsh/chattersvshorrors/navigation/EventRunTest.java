@@ -22,7 +22,7 @@ class EventRunTest {
             a.events().stream().map(e -> new EventData.Event(e.id(),e.type(),e.weight(),e.xp(),null,e.ru(),e.en())).toList())));
         var a = run(DATA,"--events");
         var b = run(DATA,"--events");
-        var c = run(new EventData(stripped,Map.of()),"--events");
+        var c = run(new EventData(stripped,Map.of(),DATA.timing()),"--events");
         Set<String> seen = new HashSet<>();
         for (int tick=1;tick<=2100;tick++) {
             a.tick(tick);
@@ -57,7 +57,7 @@ class EventRunTest {
         var effect = new EventData.Effect("TEST",ROOT,4,6,3,-7);
         var death = new EventData.Event("DEATH",EventData.Type.INSTANT_DEATH,java.math.BigDecimal.ONE,0,
             effect,"{hero} погиб","{hero} died");
-        var data = new EventData(Map.of("FISH",new EventData.Activity("FISH",1,1,1,List.of(death))),Map.of());
+        var data = new EventData(Map.of("FISH",new EventData.Activity("FISH",1,1,1,List.of(death))),Map.of(),DATA.timing());
         var demo = run(data,"--events");
         demo.heroes.subList(2,30).clear();
         var point = demo.nav.targets.stream().filter(t -> t.activity()==Navigation.Activity.FISH).findFirst().orElseThrow();
@@ -78,7 +78,7 @@ class EventRunTest {
 
     @Test void alarmOnExactResultTick() {
         var reward = DATA.activities().get("FISH").events().getFirst();
-        var data = new EventData(Map.of("FISH",new EventData.Activity("FISH",5,7,7,List.of(reward))),Map.of());
+        var data = new EventData(Map.of("FISH",new EventData.Activity("FISH",5,7,7,List.of(reward))),Map.of(),DATA.timing());
         for (int alarm : List.of(27,28)) {
             var demo = run(data,"--events","RU",Integer.toString(alarm));
             demo.heroes.subList(1,30).clear();
@@ -96,7 +96,7 @@ class EventRunTest {
     @Test void oneRemainingPair() {
         var drink = DATA.activities().get("DRINK");
         var duel = drink.events().stream().filter(e -> e.type()==EventData.Type.PVP).findFirst().orElseThrow();
-        var data = new EventData(Map.of("DRINK",new EventData.Activity("DRINK",10,1,1,List.of(duel))),Map.of());
+        var data = new EventData(Map.of("DRINK",new EventData.Activity("DRINK",10,1,1,List.of(duel))),Map.of(),DATA.timing());
         var demo = run(data,"--events");
         demo.nav.pairCount = 1;
         demo.heroes.subList(4,30).clear();

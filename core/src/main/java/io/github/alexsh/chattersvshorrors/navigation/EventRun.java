@@ -8,7 +8,7 @@ import static io.github.alexsh.chattersvshorrors.events.Attempt.State.*;
 import static io.github.alexsh.chattersvshorrors.events.EventData.*;
 import static io.github.alexsh.chattersvshorrors.navigation.Demo.*;
 
-// Controlled outcomes only. Movement, event sampling and progression use the shared rules.
+// Battles still use controlled outcomes. Fishing and camp use the shared rules.
 final class EventRun {
     private record Battle(Hero hero, Hero opponent, Event event, long end) {}
 
@@ -19,6 +19,8 @@ final class EventRun {
     private final long reward;
     final boolean english;
     final boolean camp;
+    final boolean fishing;
+    final List<Corpse> corpses = new ArrayList<>();
     final long alarm;
     final Journal journal;
     final List<Flash> flashes = new ArrayList<>();
@@ -27,12 +29,18 @@ final class EventRun {
     EventRun(Path assets,String[] args,EventData data,long seed) {
         this.data = data;
         camp = args[0].equals("--camp");
+        fishing = args[0].equals("--fishing");
         rng = new SplittableRandom(seed).split();
         english = args.length>1 && args[1].equalsIgnoreCase("EN");
         alarm = args.length>2 ? Long.parseLong(args[2]) : Long.MAX_VALUE;
         if (alarm<=0 || args.length>3 || (args.length>1 && !english && !args[1].equalsIgnoreCase("RU")))
             throw new IllegalArgumentException("Usage: "+args[0]+" [RU|EN [alarmTick]]");
         journal = new Journal(english);
+        if (fishing) {
+            monster = "";
+            reward = 0;
+            return;
+        }
         var row = Csv.read(assets.resolve("data/monsters.csv"),"name","name_en","xp").getFirst();
         monster = english && !row.fields().get("name_en").isBlank() ? row.required("name_en") : row.required("name");
         reward = row.integer("xp",false);
@@ -43,7 +51,7 @@ final class EventRun {
         if (h.goal.activity()==Navigation.Activity.REST) {
             h.rest = new Rest(tick,activity.duration(),h.character.hp(),h.character.stats().maxHp());
         } else {
-            h.attempt = new Attempt(activity,tick,rng);
+            h.attempt = new Attempt(activity,tick,rng,data.timing());
         }
     }
 
@@ -79,6 +87,7 @@ final class EventRun {
     }
 
     void advance(Demo demo,long tick) {
+        corpses.removeIf(body -> tick-body.since()>=data.timing().corpse());
         // Keep recent notifications for missed frames. The renderer owns playback time.
         flashes.removeIf(f -> tick-f.tick()>=10);
         for (var it = battles.iterator(); it.hasNext();) {
@@ -103,8 +112,10 @@ final class EventRun {
             if (h.attempt.state()==TO_CAMP || h.attempt.state()==DEAD) {
                 demo.cancel(h);
                 if (h.attempt.state()==DEAD) {
+                    h.character.setHp(0);
+                    corpses.add(new Corpse(h.id,h.feet,h.character.snapshot().job().spriteSet(),tick));
                     dead.add(h.id);
-                } else if (camp) {
+                } else if (camp || fishing) {
                     h.attempt = null;
                     h.returning = true;
                 } else {
@@ -113,6 +124,7 @@ final class EventRun {
             }
         }
         demo.heroes.removeIf(h -> dead.contains(h.id));
+        dead.clear();
     }
 
     private void play(Demo demo,Hero hero,long tick) {

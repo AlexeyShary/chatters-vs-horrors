@@ -54,7 +54,7 @@ class CampTest {
     }
 
     @Test void durationFromCsvAndNoEarlyDeparture(@TempDir Path temp) throws Exception {
-        for (String file : List.of("activities.csv","effects.csv","events/hunting.csv","events/drinking.csv","events/fishing.csv")) {
+        for (String file : List.of("activities.csv","simulation.csv","effects.csv","events/hunting.csv","events/drinking.csv","events/fishing.csv")) {
             Path to = temp.resolve("data/"+file);
             Files.createDirectories(to.getParent());
             Files.copy(ROOT.resolve("data/"+file),to);
@@ -168,7 +168,7 @@ class CampTest {
             var pool = activities.get(id).events().stream().filter(e -> e.type()==type).limit(1).toList();
             activities.put(id,new EventData.Activity(id,1,2,2,pool));
         }
-        return new EventData(activities,DATA.effects());
+        return new EventData(activities,DATA.effects(),DATA.timing());
     }
 
     @Test void finishBeforeLeavingAndRepeatTwice() {

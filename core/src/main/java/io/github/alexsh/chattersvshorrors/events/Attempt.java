@@ -20,13 +20,15 @@ public final class Attempt {
     }
 
     private final Activity activity;
+    private final Timing timing;
     private final SplittableRandom rng;
     private final long budgetEnd;
     private long due;
     private State state;
 
-    public Attempt(Activity activity,long arrival,SplittableRandom rng) {
+    public Attempt(Activity activity,long arrival,SplittableRandom rng,Timing timing) {
         this.activity = activity;
+        this.timing = timing;
         this.rng = rng;
         budgetEnd = arrival+activity.duration();
         next(arrival);
@@ -70,7 +72,7 @@ public final class Attempt {
             case XP -> {
                 if (state==State.FISHING) {
                     state = State.CELEBRATING;
-                    due = tick+40;
+                    due = tick+timing.celebration();
                 } else next(tick);
             }
         }

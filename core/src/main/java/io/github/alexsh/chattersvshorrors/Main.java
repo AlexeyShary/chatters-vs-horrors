@@ -18,7 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class Main extends ApplicationAdapter {
-    private static final Demo.Frame EMPTY = new Demo.Frame(0,0,List.of(),java.util.Map.of(),List.of(),List.of());
+    private static final Demo.Frame EMPTY = new Demo.Frame(0,0,List.of(),java.util.Map.of(),List.of(),List.of(),List.of());
     private record Draw(WorldMap.Placement item, TextureRegion[] regions) {}
 
     private final List<Texture> textures = new ArrayList<>();

@@ -40,15 +40,16 @@ public final class Demo {
         public double left(int width) { return anchor.x()+effect.dx()-width/2d; }
         public double bottom() { return anchor.y()+effect.dy(); }
     }
+    public record Corpse(int id, Point feet, String spriteSet, long since) {}
     public record Frame(long tick, long published, List<Actor> actors, Map<Integer,Label> labels,
-                        List<String> messages, List<Flash> flashes) {}
+                        List<String> messages, List<Flash> flashes, List<Corpse> corpses) {}
 
     public static boolean accepts(String[] args) {
         return args.length>0 && (args[0].equals("--demo") || usesEvents(args));
     }
 
     private static boolean usesEvents(String[] args) {
-        return args.length>0 && (args[0].equals("--events") || args[0].equals("--camp"));
+        return args.length>0 && Set.of("--events","--camp","--fishing").contains(args[0]);
     }
 
     static final class Hero {
@@ -120,7 +121,7 @@ public final class Demo {
 
     public Demo(Path assets, String[] args, Catalog catalog, EventData data) {
         boolean controlled = usesEvents(args);
-        Options options = controlled ? new Options(30,42) : Options.parse(args);
+        Options options = controlled ? new Options(args[0].equals("--fishing") ? 14 : 30,42) : Options.parse(args);
         nav = Navigation.load(assets,catalog);
         events = controlled ? new EventRun(assets,args,data,options.seed()) : null;
         random = new SplittableRandom(options.seed());
@@ -154,7 +155,8 @@ public final class Demo {
             labels.put(h.id,new Label(text,c.hp(),c.stats().maxHp(),c.xp(),h.state()));
         }
         frame = new Frame(tick,System.nanoTime(),List.copyOf(actors),Map.copyOf(labels),
-            events==null ? List.of() : events.journal.lines(),events==null ? List.of() : List.copyOf(events.flashes));
+            events==null ? List.of() : events.journal.lines(),events==null ? List.of() : List.copyOf(events.flashes),
+            events==null ? List.of() : List.copyOf(events.corpses));
     }
 
     public Frame frame() { return frame; }
@@ -190,6 +192,7 @@ public final class Demo {
     private void choose(Hero h) {
         var free = new EnumMap<Activity,List<Target>>(Activity.class);
         for (Target t : nav.targets) {
+            if (events!=null && events.fishing && !h.returning && t.activity()!=Activity.FISH) continue;
             if ((t.activity()==Activity.REST)==h.returning && !owners.containsKey(t.id()))
                 free.computeIfAbsent(t.activity(),ignored -> new ArrayList<>()).add(t);
         }
@@ -231,7 +234,11 @@ public final class Demo {
             traces.put(h.id,trace);
         }
         if (events!=null) events.advance(this,tick);
-        var actors = heroes.stream().map(h -> actor(h,traces.get(h.id))).toList();
+        var actors = heroes.stream().map(h -> {
+            var previous = frame.labels().get(h.id);
+            if (previous!=null && previous.state()!=h.state()) h.since = tick;
+            return actor(h,traces.get(h.id));
+        }).toList();
         publish(tick,actors);
         if (tick==1 || tick==100 || tick==300 || tick==600)
             System.out.println("DEMO tick="+tick+" actors="+actors);

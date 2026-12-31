@@ -19,11 +19,11 @@ class EventTest {
     }
 
     private Attempt attempt(String activity,int budget,String id) {
-        return new Attempt(new Activity(activity,budget,7,7,List.of(event(id))),20,new SplittableRandom(42));
+        return new Attempt(new Activity(activity,budget,7,7,List.of(event(id))),20,new SplittableRandom(42),DATA.timing());
     }
 
     @Test void boundaryAndCurrentAvailability() {
-        var a = new Attempt(DATA.activities().get("DRINK"),20,new SplittableRandom(42));
+        var a = new Attempt(DATA.activities().get("DRINK"),20,new SplittableRandom(42),DATA.timing());
         var visitor = new Attempt.Availability(true,false,false);
         assertEquals("BEER",a.select(visitor,Math.nextDown(10d/13)).id());
         assertEquals("QUARREL",a.select(visitor,10d/13).id());
@@ -100,7 +100,7 @@ class EventTest {
     }
 
     @Test void invalidRows(@TempDir Path temp) throws Exception {
-        for (String file : List.of("activities.csv","effects.csv","events/hunting.csv","events/drinking.csv","events/fishing.csv")) {
+        for (String file : List.of("activities.csv","simulation.csv","effects.csv","events/hunting.csv","events/drinking.csv","events/fishing.csv")) {
             Path to = temp.resolve("data/"+file);
             Files.createDirectories(to.getParent());
             Files.copy(ROOT.resolve("data/"+file),to);

@@ -183,6 +183,12 @@ final class Overlay {
         layoutCamp(frame);
         var occupied = new ArrayList<java.awt.geom.Rectangle2D.Float>();
         for (var actor : frame.actors()) {
+            var state = frame.labels().get(actor.id()).state();
+            if (state==Attempt.State.FISHING || state==Attempt.State.CELEBRATING)
+                occupied.add(new java.awt.geom.Rectangle2D.Float((float)actor.feet().x()-10,
+                    (float)actor.feet().y()-1,20,26));
+        }
+        for (var actor : frame.actors()) {
             var pos = actor.position(fraction);
             var texture = labels.get(frame.labels().get(actor.id()));
             float w = texture.getWidth()/2f;
@@ -199,14 +205,29 @@ final class Overlay {
             float y = Math.min((float)pos.y()+26,WorldMap.HEIGHT-12);
             var box = new java.awt.geom.Rectangle2D.Float(x,y,w,11.5f);
             // Stagger stationary neighbours without making labels jump as paths cross.
-            if (!actor.walking()) {
+            var state = frame.labels().get(actor.id()).state();
+            if (state==Attempt.State.FISHING || state==Attempt.State.CELEBRATING) {
+                // Allow a second stack below the pier, keeping both rows of fishers visible.
+                search: for (int row=0;row<6;row++) {
+                    for (int shift=0;shift<=4;shift++) {
+                        int step = (shift+1)/2;
+                        box.x = Math.clamp(x+(shift%2==0 ? step : -step)*w/4,0,WorldMap.WIDTH-w);
+                        box.y = y+12*row;
+                        if (box.y<=WorldMap.HEIGHT-12 && occupied.stream().noneMatch(box::intersects)) break search;
+                        box.y = (float)pos.y()-14-12*row;
+                        if (box.y>=0 && occupied.stream().noneMatch(box::intersects)) break search;
+                        box.setRect(x,y,w,11.5f);
+                    }
+                }
+                occupied.add(box);
+            } else if (!actor.walking()) {
                 for (int row=0;row<3 && y+12*row<=WorldMap.HEIGHT-12;row++) {
                     box.y = y+12*row;
                     if (occupied.stream().noneMatch(box::intersects)) break;
                 }
                 occupied.add(box);
             }
-            batch.draw(texture,x,box.y,w,11.5f);
+            batch.draw(texture,box.x,box.y,w,11.5f);
         }
         if (previous!=frame.messages()) {
             if (panel!=null) panel.dispose();

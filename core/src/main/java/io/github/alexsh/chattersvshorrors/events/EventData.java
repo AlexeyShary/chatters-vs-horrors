@@ -7,7 +7,28 @@ import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.util.*;
 
-public record EventData(Map<String,Activity> activities, Map<String,Effect> effects) {
+public record EventData(Map<String,Activity> activities, Map<String,Effect> effects, Timing timing) {
+    public record Timing(int celebration, int corpse) {
+        private static int duration(List<Csv.Row> rows,String key) {
+            Csv.Row found = null;
+            for (var row : rows) {
+                if (!row.required("id").equals(key)) continue;
+                if (found!=null) throw row.error("id","duplicate "+key);
+                found = row;
+            }
+            if (found==null) throw rows.getFirst().error("id","missing "+key);
+            try {
+                return ticks(found,"value");
+            } catch (IllegalArgumentException ex) {
+                throw found.error("value",key+" must be a positive whole number of ticks");
+            }
+        }
+
+        public static Timing load(Path file) {
+            var rows = Csv.read(file,"id","value");
+            return new Timing(duration(rows,"CELEBRATING_SECONDS"),duration(rows,"PLAYER_CORPSE_SECONDS"));
+        }
+    }
     public enum Type { XP, PVE, PVP, SOCIAL_XP, INSTANT_DEATH }
     public record Activity(String id, int duration, int min, int max, List<Event> events) {}
     public record Event(String id, Type type, BigDecimal weight, long xp, Effect effect, String ru, String en) {}
@@ -135,6 +156,6 @@ public record EventData(Map<String,Activity> activities, Map<String,Effect> effe
         }
         for (String key : List.of("HUNT","FISH","DRINK","REST"))
             if (!result.containsKey(key)) throw rows.getFirst().error("id","missing "+key);
-        return new EventData(Map.copyOf(result),Map.copyOf(effects));
+        return new EventData(Map.copyOf(result),Map.copyOf(effects),Timing.load(data.resolve("simulation.csv")));
     }
 }
