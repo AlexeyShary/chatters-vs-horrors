@@ -18,6 +18,7 @@ final class EventRun {
     private final String monster;
     private final long reward;
     final boolean english;
+    final boolean camp;
     final long alarm;
     final Journal journal;
     final List<Flash> flashes = new ArrayList<>();
@@ -25,11 +26,12 @@ final class EventRun {
 
     EventRun(Path assets,String[] args,EventData data,long seed) {
         this.data = data;
+        camp = args[0].equals("--camp");
         rng = new SplittableRandom(seed).split();
         english = args.length>1 && args[1].equalsIgnoreCase("EN");
         alarm = args.length>2 ? Long.parseLong(args[2]) : Long.MAX_VALUE;
         if (alarm<=0 || args.length>3 || (args.length>1 && !english && !args[1].equalsIgnoreCase("RU")))
-            throw new IllegalArgumentException("Usage: --events [RU|EN [alarmTick]]");
+            throw new IllegalArgumentException("Usage: "+args[0]+" [RU|EN [alarmTick]]");
         journal = new Journal(english);
         var row = Csv.read(assets.resolve("data/monsters.csv"),"name","name_en","xp").getFirst();
         monster = english && !row.fields().get("name_en").isBlank() ? row.required("name_en") : row.required("name");
@@ -37,7 +39,12 @@ final class EventRun {
     }
 
     void arrive(Hero h,long tick) {
-        h.attempt = new Attempt(data.activities().get(h.goal.activity().name()),tick,rng);
+        var activity = data.activities().get(h.goal.activity().name());
+        if (h.goal.activity()==Navigation.Activity.REST) {
+            h.rest = new Rest(tick,activity.duration(),h.character.hp(),h.character.stats().maxHp());
+        } else {
+            h.attempt = new Attempt(activity,tick,rng);
+        }
     }
 
     void cancelAll(Demo demo) {
@@ -82,12 +89,27 @@ final class EventRun {
             }
         }
         for (Hero h : demo.heroes) {
-            if (h.finished || h.attempt==null) continue;
+            if (h.finished) continue;
+            if (h.rest!=null) {
+                h.character.setHp(h.rest.hpAt(tick));
+                if (h.rest.complete(tick)) {
+                    demo.cancel(h);
+                    h.returning = false;
+                }
+                continue;
+            }
+            if (h.attempt==null) continue;
             if (tick>=h.attempt.due()) play(demo,h,tick);
             if (h.attempt.state()==TO_CAMP || h.attempt.state()==DEAD) {
                 demo.cancel(h);
-                h.finished = true;
-                if (h.attempt.state()==DEAD) dead.add(h.id);
+                if (h.attempt.state()==DEAD) {
+                    dead.add(h.id);
+                } else if (camp) {
+                    h.attempt = null;
+                    h.returning = true;
+                } else {
+                    h.finished = true;
+                }
             }
         }
         demo.heroes.removeIf(h -> dead.contains(h.id));

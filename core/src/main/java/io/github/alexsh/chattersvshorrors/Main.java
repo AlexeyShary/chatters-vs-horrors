@@ -49,7 +49,7 @@ public class Main extends ApplicationAdapter {
         Path assets = file.getParent().getParent();
         Catalog catalog = Catalog.load(assets,true);
         EventData data = EventData.load(assets,true);
-        if (arguments.length>0 && (arguments[0].equals("--demo") || arguments[0].equals("--events"))) {
+        if (Demo.accepts(arguments)) {
             demo = new Demo(assets,arguments,catalog,data);
             english = arguments.length>1 && arguments[1].equalsIgnoreCase("EN");
         }

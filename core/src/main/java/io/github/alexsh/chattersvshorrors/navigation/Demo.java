@@ -4,6 +4,7 @@ import io.github.alexsh.chattersvshorrors.characters.Catalog;
 import io.github.alexsh.chattersvshorrors.characters.Progression;
 import io.github.alexsh.chattersvshorrors.events.Attempt;
 import io.github.alexsh.chattersvshorrors.events.EventData;
+import io.github.alexsh.chattersvshorrors.events.Rest;
 import java.nio.file.Path;
 import java.util.*;
 
@@ -42,6 +43,14 @@ public final class Demo {
     public record Frame(long tick, long published, List<Actor> actors, Map<Integer,Label> labels,
                         List<String> messages, List<Flash> flashes) {}
 
+    public static boolean accepts(String[] args) {
+        return args.length>0 && (args[0].equals("--demo") || usesEvents(args));
+    }
+
+    private static boolean usesEvents(String[] args) {
+        return args.length>0 && (args[0].equals("--events") || args[0].equals("--camp"));
+    }
+
     static final class Hero {
         final int id;
         Point feet;
@@ -55,7 +64,16 @@ public final class Demo {
 
         final Progression character;
         Attempt attempt;
+        Rest rest;
         boolean finished;
+
+        Attempt.State state() {
+            if (rest!=null) return Attempt.State.RESTING;
+            if (attempt!=null) return attempt.state();
+            if (finished) return Attempt.State.CANCELLED;
+            if (walking) return Attempt.State.MOVING;
+            return returning ? Attempt.State.TO_CAMP : Attempt.State.IDLE;
+        }
 
         String nick() { return "Hero"+id; }
 
@@ -97,11 +115,11 @@ public final class Demo {
     }
 
     public Demo(Path assets, String[] args, Catalog catalog) {
-        this(assets,args,catalog,args.length>0 && args[0].equals("--events") ? EventData.load(assets,false) : null);
+        this(assets,args,catalog,usesEvents(args) ? EventData.load(assets,false) : null);
     }
 
     public Demo(Path assets, String[] args, Catalog catalog, EventData data) {
-        boolean controlled = args.length>0 && args[0].equals("--events");
+        boolean controlled = usesEvents(args);
         Options options = controlled ? new Options(30,42) : Options.parse(args);
         nav = Navigation.load(assets,catalog);
         events = controlled ? new EventRun(assets,args,data,options.seed()) : null;
@@ -109,7 +127,12 @@ public final class Demo {
         System.out.println("Demo heroes="+options.count()+" seed="+options.seed());
         for (int i=1;i<=options.count();i++) {
             var profile = catalog.generate(random);
-            heroes.add(new Hero(i,nav.spawns.get(random.nextInt(nav.spawns.size())),profile));
+            var hero = new Hero(i,nav.spawns.get(random.nextInt(nav.spawns.size())),profile);
+            if (events!=null && events.camp) {
+                hero.returning = true;
+                profile.setHp(Math.max(1,profile.stats().maxHp()/4));
+            }
+            heroes.add(hero);
             var personality = profile.snapshot().personality();
             System.out.println("HERO id="+i+" class="+profile.snapshot().job().id()+" personality="+personality.id()
                 +" level="+profile.level()+" xp="+profile.xp()+" hp="+profile.hp()+" "+profile.stats()
@@ -128,8 +151,7 @@ public final class Demo {
             var personality = c.snapshot().personality();
             String text = h.nick()+" "+(en ? job.englishName() : job.fields().get("name"))+" "
                 +(en ? personality.englishName() : personality.fields().get("name"))+" Lvl "+c.level();
-            var state = h.attempt!=null ? h.attempt.state() : h.walking ? Attempt.State.MOVING : Attempt.State.IDLE;
-            labels.put(h.id,new Label(text,c.hp(),c.stats().maxHp(),c.xp(),state));
+            labels.put(h.id,new Label(text,c.hp(),c.stats().maxHp(),c.xp(),h.state()));
         }
         frame = new Frame(tick,System.nanoTime(),List.copyOf(actors),Map.copyOf(labels),
             events==null ? List.of() : events.journal.lines(),events==null ? List.of() : List.copyOf(events.flashes));
@@ -157,6 +179,7 @@ public final class Demo {
         h.goal = null;
         h.path.clear();
         h.release = 0;
+        h.rest = null;
     }
 
     void remove(Hero h) {
@@ -194,8 +217,9 @@ public final class Demo {
             }
             if (h.goal==null) choose(h);
             var trace = h.move(nav.speed/10);
-            if (h.goal!=null && h.path.isEmpty() && h.release==0 && h.attempt==null) {
+            if (h.goal!=null && h.path.isEmpty() && h.release==0 && h.attempt==null && h.rest==null) {
                 h.facing = h.goal.direction();
+                h.since = tick;
                 if (events==null) h.release = tick+10;
                 else events.arrive(h,tick);
                 h.visits++;

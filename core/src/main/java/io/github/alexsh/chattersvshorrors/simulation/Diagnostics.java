@@ -1,6 +1,7 @@
 package io.github.alexsh.chattersvshorrors.simulation;
 
 import java.util.Arrays;
+import io.github.alexsh.chattersvshorrors.navigation.Demo;
 
 public final class Diagnostics {
     private Diagnostics() {}
@@ -13,11 +14,12 @@ public final class Diagnostics {
     }
 
     public static void main(String[] args) {
-        if (args.length > 0 && (args[0].equals("--demo") || args[0].equals("--events"))) {
+        if (Demo.accepts(args)) {
             var root = java.nio.file.Path.of(System.getProperty("assetsDir", "assets"));
-            var demo = new io.github.alexsh.chattersvshorrors.navigation.Demo(root, args);
-            boolean events = args[0].equals("--events");
-            new Simulation(Scenario.parse(0, "EMPTY")).run(events ? 2100 : 600, state -> demo.tick(state.tick()));
+            var demo = new Demo(root,args);
+            boolean events = !args[0].equals("--demo");
+            int ticks = args[0].equals("--camp") ? 2600 : events ? 2100 : 600;
+            new Simulation(Scenario.parse(0, "EMPTY")).run(ticks, state -> demo.tick(state.tick()));
             if (events) System.out.println("FINAL survivors="+demo.frame().actors().size()
                 +" messages="+demo.frame().messages().size());
             return;

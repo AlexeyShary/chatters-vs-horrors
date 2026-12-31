@@ -6,6 +6,7 @@ import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.PixmapIO;
 import io.github.alexsh.chattersvshorrors.Main;
+import io.github.alexsh.chattersvshorrors.events.Attempt;
 import io.github.alexsh.chattersvshorrors.navigation.Demo;
 import io.github.alexsh.chattersvshorrors.simulation.LiveSession;
 import java.nio.file.Path;
@@ -15,25 +16,29 @@ import java.util.Set;
 // Optional desktop check. The normal Gradle test task never opens a window.
 public final class EventReplay extends Main {
     private final String language;
+    private final String mode;
+    private final int limit;
     private final Set<String> captures = new HashSet<>();
     private Demo window, reference;
     private int tick;
 
-    private EventReplay(String language) {
-        super("--events",language);
+    private EventReplay(String language,String mode) {
+        super(mode,language);
         this.language = language;
+        this.mode = mode;
+        limit = mode.equals("--camp") ? 2600 : 2100;
     }
 
     @Override protected LiveSession startDemo(Demo demo) {
         window = demo;
-        reference = new Demo(Path.of("").toAbsolutePath(),new String[]{"--events",language});
+        reference = new Demo(Path.of("").toAbsolutePath(),new String[]{mode,language});
         return null;
     }
 
     @Override protected long renderNanos() { return tick*100_000_000L; }
 
     @Override public void render() {
-        for (int step=0;step<5 && tick<2100;step++) {
+        for (int step=0;step<5 && tick<limit;step++) {
             reference.tick(++tick);
             window.tick(tick);
             var a = window.frame();
@@ -44,10 +49,18 @@ public final class EventReplay extends Main {
         }
         super.render();
         if (tick==5) capture("start");
+        if (mode.equals("--camp")) {
+            long resting = window.frame().labels().values().stream()
+                .filter(l -> l.state()==Attempt.State.RESTING).count();
+            if (resting==30) capture("arrival");
+            if (tick==135) capture("healing");
+            if (tick==205) capture("departure");
+            if (tick>1200 && resting>0) capture("return");
+        }
         for (var flash : window.frame().flashes()) {
             if (tick-flash.tick()==3) capture(flash.effect().id());
         }
-        if (tick==2100) {
+        if (tick==limit) {
             capture("end");
             System.out.println("Verified "+tick+" ticks, "+language+", captures="+captures);
             Gdx.app.exit();
@@ -58,7 +71,8 @@ public final class EventReplay extends Main {
         if (!captures.add(name)) return;
         var image = Pixmap.createFromFrameBuffer(0,0,Gdx.graphics.getBackBufferWidth(),Gdx.graphics.getBackBufferHeight());
         try {
-            var path = Path.of(System.getProperty("captures"),language+"-"+name+".png");
+            String prefix = mode.equals("--camp") ? "camp-" : "";
+            var path = Path.of(System.getProperty("captures"),prefix+language+"-"+name+".png");
             PixmapIO.writePNG(Gdx.files.absolute(path.toString()),image,-1,true);
         } finally {
             image.dispose();
@@ -72,8 +86,8 @@ public final class EventReplay extends Main {
         config.disableAudio(true);
         config.useVsync(false);
         config.setForegroundFPS(0);
-        var replay = new EventReplay(args.length==0 ? "RU" : args[0]);
+        var replay = new EventReplay(args.length==0 ? "RU" : args[0],args.length>1 ? args[1] : "--events");
         new Lwjgl3Application(replay,config);
-        if (replay.tick!=2100) throw new AssertionError("Replay interrupted");
+        if (replay.tick!=replay.limit) throw new AssertionError("Replay interrupted");
     }
 }

@@ -6,6 +6,7 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import io.github.alexsh.chattersvshorrors.events.EventData;
+import io.github.alexsh.chattersvshorrors.events.Attempt;
 import io.github.alexsh.chattersvshorrors.navigation.Demo;
 
 import java.awt.*;
@@ -30,6 +31,9 @@ final class Overlay {
     private final Map<Demo.Label,Texture> labels = new HashMap<>();
     private Texture panel;
     private List<String> previous;
+    private Demo.Frame layoutFrame;
+    private final Map<Integer,java.awt.geom.Point2D.Float> campLabels = new HashMap<>();
+    private final Map<Integer,Texture> campNumbers = new HashMap<>();
 
     Overlay(EventData data,List<Texture> textures) {
         for (var effect : data.effects().values()) {
@@ -61,6 +65,18 @@ final class Overlay {
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         g.setFont(font);
         return g;
+    }
+
+    private static Texture campNumber(int id) {
+        var image = new BufferedImage(20,14,BufferedImage.TYPE_INT_ARGB);
+        var g = graphics(image,LABEL);
+        String text = Integer.toString(id);
+        g.setColor(INK);
+        g.fillRoundRect(0,0,20,14,5,5);
+        g.setColor(Color.WHITE);
+        g.drawString(text,(20-g.getFontMetrics().stringWidth(text))/2,11);
+        g.dispose();
+        return upload(image);
     }
 
     static BufferedImage label(Demo.Label label) {
@@ -113,6 +129,33 @@ final class Overlay {
         return image;
     }
 
+    // Keep names readable around a crowded camp. Health bars stay over the actors too.
+    private void layoutCamp(Demo.Frame frame) {
+        if (layoutFrame==frame) return;
+        layoutFrame = frame;
+        campLabels.clear();
+        var resting = frame.actors().stream()
+            .filter(a -> frame.labels().get(a.id()).state()==Attempt.State.RESTING)
+            .sorted(Comparator.comparingDouble(a -> a.feet().x())).toList();
+        if (resting.size()<7) return;
+        int split = resting.size()/2;
+        float left = (float)resting.getFirst().feet().x()-14;
+        float right = (float)resting.getLast().feet().x()+14;
+        float center = (float)resting.stream().mapToDouble(a -> a.feet().y()).average().orElseThrow()+12;
+        for (boolean west : new boolean[]{true,false}) {
+            var column = new ArrayList<>(west ? resting.subList(0,split) : resting.subList(split,resting.size()));
+            column.sort(Comparator.comparingDouble(a -> a.feet().y()));
+            float height = 13*column.size();
+            float y = Math.clamp(Math.round(center-height/2),0,WorldMap.HEIGHT-height);
+            for (var actor : column) {
+                float w = labels.get(frame.labels().get(actor.id())).getWidth()/2f;
+                float x = Math.clamp(west ? left-w : right,0,WorldMap.WIDTH-w);
+                campLabels.put(actor.id(),new java.awt.geom.Point2D.Float(x,y));
+                y += 13;
+            }
+        }
+    }
+
     void draw(SpriteBatch batch,Demo.Frame frame,boolean english,long now) {
         double fraction = Math.clamp((System.nanoTime()-frame.published())/100_000_000d,0,1);
         for (var flash : frame.flashes()) {
@@ -136,11 +179,22 @@ final class Overlay {
             entry.getValue().dispose();
             return true;
         });
+        for (var label : frame.labels().values()) labels.computeIfAbsent(label,l -> upload(label(l)));
+        layoutCamp(frame);
         var occupied = new ArrayList<java.awt.geom.Rectangle2D.Float>();
         for (var actor : frame.actors()) {
             var pos = actor.position(fraction);
-            var texture = labels.computeIfAbsent(frame.labels().get(actor.id()),l -> upload(label(l)));
+            var texture = labels.get(frame.labels().get(actor.id()));
             float w = texture.getWidth()/2f;
+            var side = campLabels.get(actor.id());
+            if (side!=null) {
+                batch.draw(texture,side.x,side.y,w,11.5f);
+                var number = campNumbers.computeIfAbsent(actor.id(),Overlay::campNumber);
+                batch.draw(number,(float)pos.x()-5,(float)pos.y()+27,10,7);
+                batch.draw(texture,(float)pos.x()-5,(float)pos.y()+24,10,3,
+                    texture.getWidth()/2-16,16,32,7,false,false);
+                continue;
+            }
             float x = Math.clamp((float)pos.x()-w/2,0,WorldMap.WIDTH-w);
             float y = Math.min((float)pos.y()+26,WorldMap.HEIGHT-12);
             var box = new java.awt.geom.Rectangle2D.Float(x,y,w,11.5f);
@@ -164,6 +218,8 @@ final class Overlay {
     }
 
     void dispose() {
+        campNumbers.values().forEach(Texture::dispose);
+        campNumbers.clear();
         labels.values().forEach(Texture::dispose);
         labels.clear();
         if (panel!=null) panel.dispose();
