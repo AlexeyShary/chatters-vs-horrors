@@ -2,6 +2,7 @@ package io.github.alexsh.chattersvshorrors.simulation;
 
 import java.util.Arrays;
 import io.github.alexsh.chattersvshorrors.navigation.Demo;
+import io.github.alexsh.chattersvshorrors.navigation.HorrorCycle;
 
 public final class Diagnostics {
     private Diagnostics() {}
@@ -21,12 +22,22 @@ public final class Diagnostics {
             long ticks = switch (args[0]) {
                 case "--cycle", "--demo" -> demo.frame().cycle().remainingTicks()+600;
                 case "--tavern", "--camp", "--fishing", "--hunt" -> 2600;
+                case "--boss" -> 1200;
                 case "--events" -> 2100;
                 default -> 600;
             };
-            new Simulation(Scenario.parse(0, "EMPTY")).run(ticks, state -> demo.tick(state.tick()));
-            if (demo.frame().cycle().phase()!=io.github.alexsh.chattersvshorrors.navigation.HorrorCycle.Phase.OFF)
-                System.out.println("CYCLE "+demo.frame().cycle());
+            new Simulation(Scenario.parse(0, "EMPTY")).run(ticks, state -> {
+                var old = demo.frame().cycle().phase();
+                demo.tick(state.tick());
+                var phase = demo.frame().cycle().phase();
+                if (old!=phase) System.out.println("PHASE tick="+state.tick()+" "+old+" -> "+phase
+                    +" survivors="+demo.frame().actors().size());
+            });
+            var cycle = demo.frame().cycle();
+            if (cycle.phase()!=HorrorCycle.Phase.OFF)
+                System.out.println("CYCLE phase="+cycle.phase()+" remainingTicks="+cycle.remainingTicks()
+                    +" participants="+cycle.participants().size()+" arrived="+cycle.arrived().size()
+                    +(cycle.boss()==null ? "" : " bossHP="+cycle.boss().hp()+"/"+cycle.boss().maxHp()));
             if (events) System.out.println("FINAL survivors="+demo.frame().actors().size()
                 +" messages="+demo.frame().messages().size());
             return;

@@ -20,6 +20,12 @@ class HuntTest {
 
     private Demo.Hero hero(String job,Point feet,int effects) {
         var selected = CATALOG.jobs().stream().filter(j -> j.id().equals(job)).findFirst().orElseThrow();
+        // These scenarios require melee fighters to approach a target 20 px away.
+        if (job.equals("FIGHTER")) {
+            var fields = new HashMap<>(selected.fields());
+            fields.put("attack_range","1");
+            selected = new Catalog.Job(fields);
+        }
         var modifiers = new ArrayList<Progression.Effect>();
         for (int i=0;i<effects;i++) modifiers.add(new Progression.Effect("CURSE_"+i,Map.of()));
         var snapshot = new Progression.Snapshot(CATALOG.base(),selected,CATALOG.personalities().getFirst(),
@@ -89,7 +95,8 @@ class HuntTest {
         grid.blocked.set(new Point(115,105).cell());
         var t = new Target("H",new Point(105,105),Activity.HUNT,Direction.RIGHT);
         var h = hero("FIGHTER",t.point(),0);
-        var encounter = new Hunt(-1,h,Hunt.spawn(grid,t,20),GHOUL,null,70,10);
+        var monster = combat(25,5,10,15).monsters().getFirst();
+        var encounter = new Hunt(-1,h,Hunt.spawn(grid,t,20),monster,null,70,10);
         var due = new ArrayList<Hunt.Strike>();
         int reached = 0;
         for (int tick=71;tick<=120 && due.isEmpty();tick++) {

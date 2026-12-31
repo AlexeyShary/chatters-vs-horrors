@@ -9,6 +9,8 @@ import com.badlogic.gdx.utils.JsonValue;
 import io.github.alexsh.chattersvshorrors.navigation.Demo;
 import io.github.alexsh.chattersvshorrors.navigation.Point;
 import io.github.alexsh.chattersvshorrors.events.Combat;
+import io.github.alexsh.chattersvshorrors.events.BossData;
+import io.github.alexsh.chattersvshorrors.navigation.BossBattle;
 import java.nio.file.Path;
 import java.util.*;
 
@@ -31,8 +33,11 @@ final class FighterView {
     private final Map<String,Clips> sets = new HashMap<>();
     private final List<Pose> poses = new ArrayList<>();
     private int cursor;
+    private TextureRegion portrait;
 
-    FighterView(Path assets, Demo.Frame initial, List<Texture> textures,Combat combat) {
+    TextureRegion portrait() { return portrait; }
+
+    FighterView(Path assets, Demo.Frame initial, List<Texture> textures,Combat combat,BossData bosses) {
         for (var actor : initial.actors()) {
             sets.computeIfAbsent(actor.spriteSet(), key -> {
                 Path dir = assets.resolve(key);
@@ -41,6 +46,14 @@ final class FighterView {
                     clip(dir,manifest,"fish",textures),clip(dir,manifest,"celebrating",textures),
                     clip(dir,manifest,"death",textures),clip(dir,manifest,"seeking",textures),
                     clip(dir,manifest,"attack",textures),clip(dir,manifest,"drink",textures));
+            });
+        }
+        for (var boss : bosses.bosses()) {
+            sets.computeIfAbsent(boss.sprites(),key -> {
+                Path dir = assets.resolve(key);
+                var manifest = new JsonReader().parse(new FileHandle(dir.resolve("animations.json").toFile()));
+                return new Clips(null,clip(dir,manifest,"idle",textures),null,null,clip(dir,manifest,"death",textures),
+                    null,clip(dir,manifest,"attack",textures),null);
             });
         }
         for (var monster : combat.monsters()) {
@@ -88,7 +101,7 @@ final class FighterView {
                 case CELEBRATING -> clips.celebrating();
                 case SEEKING -> clips.seeking();
                 case DRINKING -> clips.drink();
-                case PVE_COMBAT, PVP_COMBAT -> action(clips,actor.walking(),seconds,actor.id(),frame);
+                case PVE_COMBAT, PVP_COMBAT, BOSS_COMBAT -> action(clips,actor.walking(),seconds,actor.id(),frame);
                 default -> actor.walking() ? clips.walk() : clips.idle();
             };
             poses.add(new Pose(actor.id(),actor.position(fraction),clip.at(actor.direction(),seconds)));
@@ -97,6 +110,14 @@ final class FighterView {
             double seconds = (frame.tick()-enemy.since()+fraction)/10;
             var clip = action(sets.get(enemy.sprites()),enemy.walking(),seconds,enemy.id(),frame);
             poses.add(new Pose(enemy.id(),enemy.feet(),clip.at(enemy.direction(),seconds)));
+        }
+        portrait = null;
+        var boss = frame.cycle().boss();
+        if (boss!=null) {
+            var clips = sets.get(boss.sprites());
+            var clip = boss.warning()==null ? clips.idle() : clips.attack();
+            portrait = clip.at(0,(frame.tick()-boss.since()+fraction)/10);
+            poses.add(new Pose(BossBattle.ID,boss.feet(),portrait));
         }
         for (var body : frame.corpses()) {
             var clip = sets.get(body.spriteSet()).death();

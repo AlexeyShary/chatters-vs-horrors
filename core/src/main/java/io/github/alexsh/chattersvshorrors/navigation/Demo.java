@@ -6,6 +6,7 @@ import io.github.alexsh.chattersvshorrors.events.Attempt;
 import io.github.alexsh.chattersvshorrors.events.EventData;
 import io.github.alexsh.chattersvshorrors.events.Rest;
 import io.github.alexsh.chattersvshorrors.events.Combat;
+import io.github.alexsh.chattersvshorrors.events.BossData;
 import java.nio.file.Path;
 import java.util.*;
 
@@ -66,7 +67,7 @@ public final class Demo {
     }
 
     private static boolean usesEvents(String[] args) {
-        return args.length>0 && Set.of("--demo","--cycle","--events","--camp","--fishing","--hunt","--tavern").contains(args[0]);
+        return args.length>0 && Set.of("--demo","--cycle","--boss","--events","--camp","--fishing","--hunt","--tavern").contains(args[0]);
     }
 
     static final class Hero {
@@ -85,8 +86,12 @@ public final class Demo {
         Duel duel;
         Rest rest;
         boolean finished;
+        boolean fightingBoss;
+        long celebrateUntil;
 
         Attempt.State state() {
+            if (fightingBoss) return Attempt.State.BOSS_COMBAT;
+            if (celebrateUntil!=0) return Attempt.State.CELEBRATING;
             if (duel!=null && !duel.started()) return Attempt.State.MOVING;
             if (rest!=null) return Attempt.State.RESTING;
             if (attempt!=null) return attempt.state();
@@ -131,6 +136,7 @@ public final class Demo {
     private volatile Frame frame;
     private final EventRun events;
     private final HorrorCycle cycle;
+    final BossData bosses;
 
     public Demo(Path assets, String[] args) {
         this(assets,args,Catalog.load(assets,false));
@@ -145,6 +151,12 @@ public final class Demo {
     }
 
     public Demo(Path assets,String[] args,Catalog catalog,EventData data,Combat combat) {
+        this(assets,args,catalog,data,combat,args.length>0 && Set.of("--boss","--demo","--cycle").contains(args[0])
+            ? BossData.load(assets,data,false) : null);
+    }
+
+    public Demo(Path assets,String[] args,Catalog catalog,EventData data,Combat combat,BossData bosses) {
+        this.bosses = bosses;
         boolean scripted = usesEvents(args) && !args[0].equals("--demo");
         Options options = scripted ? new Options(switch (args[0]) {
             case "--fishing" -> 14;
@@ -154,7 +166,7 @@ public final class Demo {
         },42,null) : Options.parse(args);
         nav = Navigation.load(assets,catalog);
         events = usesEvents(args) ? new EventRun(args,data,combat,options.seed()) : null;
-        cycle = events!=null && (events.mixed || events.cycling)
+        cycle = events!=null && (events.mixed || events.cycling || events.immediate)
             ? HorrorCycle.load(assets.resolve("data/simulation.csv"),events.cycling,options.timer()) : null;
         seed = options.seed();
         random = new SplittableRandom(seed);
@@ -173,6 +185,7 @@ public final class Demo {
                 +" weights(HUNT,FISH,DRINK)="+personality.weight("HUNT")+","+personality.weight("FISH")
                 +","+personality.weight("DRINK"));
         }
+        if (events!=null && events.immediate) cycle.immediate(this,events);
         publish(0,heroes.stream().map(h -> actor(h,List.of(h.feet))).toList());
     }
 
@@ -246,14 +259,26 @@ public final class Demo {
     // Only the simulation thread changes paths or reservations.
     public void tick(long tick) {
         if (events!=null && tick==events.alarm) events.cancelAll(this);
-        boolean gathering = cycle!=null && cycle.advance(this,events,tick);
+        boolean mobilized = cycle!=null && cycle.advance(this,events,tick);
         var traces = new HashMap<Integer,List<Point>>();
         for (var h : heroes) {
-            if (gathering) {
+            if (mobilized && cycle.battle!=null) {
+                traces.put(h.id,cycle.battle.move(h,tick,nav.speed/10));
+                continue;
+            }
+            if (mobilized) {
                 traces.put(h.id,h.move(nav.speed/10));
                 h.walking = !h.path.isEmpty();
                 if (!h.walking) h.facing = Hunt.direction(h.feet,nav.boss);
                 continue;
+            }
+            if (h.celebrateUntil!=0) {
+                if (tick<h.celebrateUntil) {
+                    traces.put(h.id,List.of(h.feet));
+                    continue;
+                }
+                h.celebrateUntil = 0;
+                h.returning = true;
             }
             if (h.duel!=null) {
                 traces.put(h.id,h.duel.move(h,tick,nav.speed/10));
@@ -290,7 +315,8 @@ public final class Demo {
         }
         if (events!=null) {
             events.expireVisuals(tick);
-            if (!gathering) events.advance(this,tick);
+            if (!mobilized) events.advance(this,tick);
+            else cycle.fight(tick);
         }
         var actors = heroes.stream().map(h -> {
             var previous = frame.labels().get(h.id);

@@ -24,15 +24,16 @@ class CharacterTest {
         assertEquals(4, DATA.jobs().size());
         assertEquals(4, DATA.personalities().size());
         var expected = Map.of(
-            "FIGHTER", List.of(150L,5L,5L,6L,15L,5L,10L),
-            "BERSERK", List.of(170L,8L,4L,12L,5L,5L,10L),
-            "MAGE", List.of(70L,10L,7L,13L,5L,10L,40L),
-            "THEIF", List.of(70L,5L,4L,7L,8L,15L,10L));
+            "FIGHTER", List.of(150L,5L,5L,6L,15L,5L),
+            "BERSERK", List.of(170L,8L,4L,12L,5L,5L),
+            "MAGE", List.of(70L,10L,7L,13L,5L,10L),
+            "THEIF", List.of(70L,5L,4L,7L,8L,15L));
         for (var job : DATA.jobs()) for (var trait : DATA.personalities()) {
             var p = new Progression(new Progression.Snapshot(DATA.base(),job,trait,DATA.thresholds(),List.of()));
             var s = p.stats();
             assertEquals(expected.get(job.id()),List.of(p.hp(),s.attack(),s.minAttack(),s.maxAttack(),
-                s.defense(),s.dodge(),s.rangePixels().longValueExact()));
+                s.defense(),s.dodge()));
+            assertEquals(10*Double.parseDouble(job.fields().get("attack_range")),s.rangePixels().doubleValue(),1e-8);
             assertEquals(0,p.xp());
             assertEquals(1,p.level());
             assertEquals(s.maxHp(),p.hp());

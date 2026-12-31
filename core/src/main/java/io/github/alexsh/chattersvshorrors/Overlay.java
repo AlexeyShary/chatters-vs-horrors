@@ -1,6 +1,10 @@
 package io.github.alexsh.chattersvshorrors;
 
 import com.badlogic.gdx.files.FileHandle;
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.graphics.GL20;
+import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import io.github.alexsh.chattersvshorrors.navigation.BossBattle;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
@@ -46,7 +50,8 @@ final class Overlay {
     private final Map<String,Texture> floating = new HashMap<>();
     private static final int LABEL_HEIGHT = 40, BAR_Y = 30;
     private static final float HEIGHT = LABEL_HEIGHT/2f;
-    private static final int PANEL_WIDTH = 452, PANEL_HEIGHT = 348;
+    private static final float BOSS_LEFT = 6.5f, BOSS_TOP = WorldMap.HEIGHT-6;
+    private static final int PANEL_WIDTH = 440, PANEL_HEIGHT = 350;
     private static final Font LABEL = new Font("Dialog",Font.BOLD,11);
     private static final Font BODY = new Font("Dialog",Font.PLAIN,13);
     private static final Color INK = new Color(18,16,24,235);
@@ -58,6 +63,9 @@ final class Overlay {
     private final Map<Demo.Label,Texture> labels = new HashMap<>();
     private Texture panel;
     private Texture timer;
+    private Texture health;
+    private BossBattle.View displayed;
+    private final ShapeRenderer shapes = new ShapeRenderer();
     private long displayedSeconds = -1;
     private boolean red;
     private List<String> previous;
@@ -215,10 +223,80 @@ final class Overlay {
             timer = upload(image);
         }
         float w = timer.getWidth()/2f;
-        batch.draw(timer,(WorldMap.WIDTH-w)/2,WorldMap.HEIGHT-25,w,19);
+        batch.draw(timer,BOSS_LEFT,BOSS_TOP-19,w,19);
     }
 
-    void draw(SpriteBatch batch,Demo.Frame frame,boolean english,long now) {
+    private void drawHealth(SpriteBatch batch,BossBattle.View boss,TextureRegion portrait) {
+        if (displayed==null || displayed.hp()!=boss.hp() || displayed.maxHp()!=boss.maxHp()
+            || !displayed.name().equals(boss.name())) {
+            if (health!=null) health.dispose();
+            var image = new BufferedImage(440,100,BufferedImage.TYPE_INT_ARGB);
+            var g = graphics(image,LABEL.deriveFont(18f));
+            g.setColor(INK);
+            g.fillRoundRect(0,0,439,99,12,12);
+            g.setColor(GOLD);
+            g.drawRoundRect(0,0,439,99,12,12);
+            g.setColor(new Color(55,31,50));
+            g.fillRoundRect(6,6,82,88,10,10);
+            g.translate(90,22);
+            outlined(g,boss.name(),12,22,new Color(255,235,195));
+            String hp = boss.hp()+" / "+boss.maxHp();
+            outlined(g,hp,337-g.getFontMetrics().stringWidth(hp),22,Color.WHITE);
+            g.setColor(new Color(73,24,28));
+            g.fillRect(12,30,326,12);
+            int width = (int)Math.ceil(326d*boss.hp()/boss.maxHp());
+            g.setColor(new Color(193,40,52));
+            g.fillRect(12,30,width,12);
+            g.setColor(new Color(255,103,87));
+            g.fillRect(12,30,width,3);
+            g.dispose();
+            health = upload(image);
+            displayed = boss;
+        }
+        float left = BOSS_LEFT, bottom = BOSS_TOP-50;
+        batch.draw(health,left,bottom,220,50);
+        float scale = Math.min(40f/portrait.getRegionWidth(),44f/portrait.getRegionHeight());
+        float w = portrait.getRegionWidth()*scale, h = portrait.getRegionHeight()*scale;
+        batch.draw(portrait,left+23.5f-w/2,bottom+25-h/2,w,h);
+    }
+
+    void telegraph(SpriteBatch batch,Demo.Frame frame) {
+        var warning = frame.cycle().boss().warning();
+        float fraction = Math.clamp((System.nanoTime()-frame.published())/100_000_000f,0f,1f);
+        float progress = (frame.tick()-warning.start()+fraction)/warning.attack().warning();
+        float radius = (float)warning.attack().radius();
+        batch.end();
+        Gdx.gl.glEnable(GL20.GL_BLEND);
+        Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA,GL20.GL_ONE_MINUS_SRC_ALPHA);
+        shapes.setProjectionMatrix(batch.getProjectionMatrix());
+        shapes.begin(ShapeRenderer.ShapeType.Filled);
+        for (var center : warning.centers()) {
+            float x = (float)center.x(), y = (float)center.y();
+            shapes.setColor(191/255f,38/255f,43/255f,(46+64*progress)/255f);
+            shapes.circle(x,y,radius,96);
+            shapes.setColor(1,.44f,.34f,.92f);
+            ring(x,y,radius,1);
+            shapes.setColor(1,.83f,.58f,.96f);
+            ring(x,y,radius-2,progress);
+        }
+        shapes.end();
+        Gdx.gl.glDisable(GL20.GL_BLEND);
+        batch.begin();
+    }
+
+    private void ring(float x,float y,float radius,float fraction) {
+        if (radius<=0) return;
+        float px = x, py = y+radius;
+        for (int i=1;i<=Math.ceil(96*fraction);i++) {
+            double angle = 2*Math.PI*Math.min(fraction,i/96d);
+            float nx = x+radius*(float)Math.sin(angle), ny = y+radius*(float)Math.cos(angle);
+            shapes.rectLine(px,py,nx,ny,1);
+            px = nx;
+            py = ny;
+        }
+    }
+
+    void draw(SpriteBatch batch,Demo.Frame frame,boolean english,long now,TextureRegion portrait) {
         double fraction = Math.clamp((System.nanoTime()-frame.published())/100_000_000d,0,1);
         for (var flash : frame.flashes()) {
             if (flash.tick()>observed) active.add(new Playback(flash,now));
@@ -258,7 +336,8 @@ final class Overlay {
             batch.draw(texture,(float)hit.feet().x()-w/2,(float)hit.feet().y()+9+age*12,w,12);
             batch.setColor(1,1,1,1);
         }
-        drawTimer(batch,frame.cycle(),english);
+        if (frame.cycle().boss()!=null) drawHealth(batch,frame.cycle().boss(),portrait);
+        else drawTimer(batch,frame.cycle(),english);
         if (previous!=frame.messages()) {
             if (panel!=null) panel.dispose();
             panel = upload(journal(frame.messages(),english));
@@ -271,6 +350,8 @@ final class Overlay {
     void dispose() {
         floating.values().forEach(Texture::dispose);
         floating.clear();
+        shapes.dispose();
+        if (health!=null) health.dispose();
         if (timer!=null) timer.dispose();
         labels.values().forEach(Texture::dispose);
         labels.clear();

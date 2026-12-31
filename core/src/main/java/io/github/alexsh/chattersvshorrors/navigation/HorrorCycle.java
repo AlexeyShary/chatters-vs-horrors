@@ -6,13 +6,14 @@ import java.nio.file.Path;
 import java.util.*;
 
 public final class HorrorCycle {
-    public enum Phase { OFF, PEACE, ALERT, ASSEMBLY }
+    public enum Phase { OFF, PEACE, ALERT, BATTLE }
 
-    public record Snapshot(Phase phase,long remainingTicks,Set<Integer> participants,Set<Integer> arrived) {
-        public static final Snapshot OFF = new Snapshot(Phase.OFF,0,Set.of(),Set.of());
+    public record Snapshot(Phase phase,long remainingTicks,Set<Integer> participants,Set<Integer> arrived,BossBattle.View boss) {
+        public static final Snapshot OFF = new Snapshot(Phase.OFF,0,Set.of(),Set.of(),null);
         public long seconds() { return (remainingTicks+9)/10; }
     }
 
+    BossBattle battle;
     private final long peace,alert;
     private long start;
     private Phase phase = Phase.PEACE;
@@ -57,16 +58,40 @@ public final class HorrorCycle {
             rally(demo);
         }
         if (phase==Phase.ALERT && elapsed>=peace+alert) {
-            events.journal.assembly(demo.heroes.size());
             if (demo.heroes.isEmpty()) {
+                events.journal.skipBoss();
                 start = tick;
                 phase = Phase.PEACE;
             } else {
-                phase = Phase.ASSEMBLY;
-                participants = Set.copyOf(demo.heroes.stream().map(h -> h.id).toList());
+                begin(demo,events,tick);
             }
         }
         return phase!=Phase.PEACE;
+    }
+
+    void immediate(Demo demo,EventRun events) {
+        rally(demo);
+        for (var h : demo.heroes) {
+            if (!h.path.isEmpty()) h.feet = h.path.getLast();
+            h.path.clear();
+        }
+        begin(demo,events,0);
+        fight(0);
+    }
+
+    private void begin(Demo demo,EventRun events,long tick) {
+        phase = Phase.BATTLE;
+        participants = Set.copyOf(demo.heroes.stream().map(h -> h.id).toList());
+        battle = new BossBattle(demo,events,demo.bosses,tick);
+    }
+
+    void fight(long tick) {
+        if (battle!=null && battle.advance(tick)) {
+            battle = null;
+            participants = Set.of();
+            start = tick;
+            phase = Phase.PEACE;
+        }
     }
 
     private void rally(Demo demo) {
@@ -93,9 +118,10 @@ public final class HorrorCycle {
 
     Snapshot snapshot(Demo demo,long tick) {
         long remaining = Math.max(0,peace+alert-(tick-start));
-        if (phase==Phase.PEACE) return new Snapshot(phase,remaining,participants,Set.of());
+        if (phase==Phase.PEACE) return new Snapshot(phase,remaining,participants,Set.of(),null);
         var arrived = new HashSet<Integer>();
         for (var h : demo.heroes) if (demo.nav.arena.contains(h.feet)) arrived.add(h.id);
-        return new Snapshot(phase,remaining,participants,Set.copyOf(arrived));
+        return new Snapshot(phase,battle==null ? remaining : 0,participants,
+            Set.copyOf(arrived),battle==null ? null : battle.view());
     }
 }

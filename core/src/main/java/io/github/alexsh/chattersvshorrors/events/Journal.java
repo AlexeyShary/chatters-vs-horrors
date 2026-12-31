@@ -32,13 +32,26 @@ public final class Journal {
             })));
     }
 
+    public void bossStart(String boss,long hp) {
+        add((english ? "The battle begins! " : "Бой начинается! ")+boss+" — "+hp+" HP");
+    }
+
+    public void bossKill(String boss,String hero) {
+        add(english ? boss+" slew "+hero+"!" : boss+" убивает "+hero+"!");
+    }
+
+    public void bossEnd(String boss,boolean victory,long xp) {
+        if (victory) add(english ? boss+" defeated! +"+xp+" XP per survivor."
+            : boss+" повержен! +"+xp+" XP каждому выжившему.");
+        else add(english ? boss+" wins. No survivors." : boss+" побеждает. Выживших нет.");
+    }
+
     public void alert() {
         add(english ? "Alarm! All heroes to the arena!" : "Тревога! Всем героям на арену!");
     }
 
-    public void assembly(int count) {
-        if (count==0) add(english ? "No survivors. A new cycle begins." : "Выживших нет. Начинается новый цикл.");
-        else add(english ? "Time to face Horror! Heroes alive: "+count : "Время сразиться с Horror! Живых героев: "+count);
+    public void skipBoss() {
+        add(english ? "No survivors. A new cycle begins." : "Выживших нет. Начинается новый цикл.");
     }
 
     public void defeat(String hero,String monster) {

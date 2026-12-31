@@ -7,17 +7,19 @@ import static io.github.alexsh.chattersvshorrors.events.EventData.*;
 import static io.github.alexsh.chattersvshorrors.navigation.Demo.*;
 
 final class EventRun {
-    private final EventData data;
+    final EventData data;
     private final SplittableRandom rng;
     private final List<Duel> duels = new ArrayList<>();
-    private final Combat combat;
-    private final SplittableRandom strikes, ties, spawns;
+    final Combat combat;
+    final SplittableRandom strikes, ties, bossRandom;
+    private final SplittableRandom spawns;
     private final Map<Integer,Hunt> hunts = new LinkedHashMap<>();
-    private final List<Hit> hits = new ArrayList<>();
+    final List<Hit> hits = new ArrayList<>();
     private int nextEnemy = -1;
     final boolean hunting;
     final boolean mixed;
     final boolean cycling;
+    final boolean immediate;
     final boolean tavern;
     final boolean english;
     final boolean camp;
@@ -34,7 +36,9 @@ final class EventRun {
         hunting = args[0].equals("--hunt");
         tavern = args[0].equals("--tavern");
         cycling = args[0].equals("--cycle");
-        if (cycling && args.length>2) throw new IllegalArgumentException("Usage: --cycle [RU|EN]");
+        immediate = args[0].equals("--boss");
+        if ((cycling || immediate) && args.length>2)
+            throw new IllegalArgumentException("Usage: "+args[0]+" [RU|EN]");
         mixed = args[0].equals("--demo");
         camp = args[0].equals("--camp");
         fishing = args[0].equals("--fishing");
@@ -43,6 +47,7 @@ final class EventRun {
         spawns = root.split();
         strikes = root.split();
         ties = root.split();
+        bossRandom = root.split();
         english = !mixed && args.length>1 && args[1].equalsIgnoreCase("EN");
         alarm = !mixed && args.length>2 ? Long.parseLong(args[2]) : Long.MAX_VALUE;
         if (!mixed && (alarm<=0 || args.length>3 || (args.length>1 && !english && !args[1].equalsIgnoreCase("RU"))))
@@ -73,6 +78,7 @@ final class EventRun {
         hunts.clear();
         for (Hero h : demo.heroes) {
             if (h.attempt!=null) h.attempt.cancel();
+            h.celebrateUntil = 0;
             h.finished = true;
             h.walking = false;
             demo.cancel(h);
@@ -202,7 +208,7 @@ final class EventRun {
             h.character.setHp(0);
             corpses.add(new Corpse(h.id,h.feet,h.character.snapshot().job().spriteSet(),tick));
             dead.add(h.id);
-        } else if (camp || fishing || hunting || mixed || tavern || cycling) {
+        } else if (camp || fishing || hunting || mixed || tavern || cycling || immediate) {
             h.attempt = null;
             h.returning = true;
         } else h.finished = true;

@@ -46,7 +46,7 @@ class HorrorCycleTest {
         assertTrue(cycle.advance(demo,events,12));
         assertEquals(ALERT,cycle.snapshot(demo,12).phase());
         cycle.advance(demo,events,15);
-        assertEquals(ASSEMBLY,cycle.snapshot(demo,15).phase());
+        assertEquals(BATTLE,cycle.snapshot(demo,15).phase());
         assertEquals(1200,HorrorCycle.load(file,false,120).snapshot(demo,0).remainingTicks());
     }
 
@@ -85,10 +85,10 @@ class HorrorCycleTest {
         }
         var before = a.frame().labels();
         assertFalse(before.isEmpty());
-        for (int tick=1050;tick<=1800;tick++) {
+        for (int tick=1050;tick<=1200;tick++) {
             a.tick(tick);
             var view = a.frame().cycle();
-            assertEquals(tick<1200 ? ALERT : ASSEMBLY,view.phase());
+            assertEquals(tick<1200 ? ALERT : BATTLE,view.phase());
             assertEquals(Math.max(0,1200-tick),view.remainingTicks());
             assertEquals(tick<1200 ? Set.of() : before.keySet(),view.participants());
             assertTrue(a.owners.isEmpty());
@@ -98,8 +98,7 @@ class HorrorCycleTest {
                 assertEquals(before.get(id).xp(),label.xp());
             });
         }
-        assertEquals(before.keySet(),a.frame().cycle().arrived());
-        assertTrue(a.frame().corpses().isEmpty());
+        assertEquals(100+50*before.size(),a.frame().cycle().boss().maxHp());
     }
 
     @Test void allThirtyReachPolygonWithoutTeleportOrLeaving() {
@@ -108,7 +107,7 @@ class HorrorCycleTest {
         var waiting = demo.heroes.getFirst();
         waiting.feet = demo.nav.boss;
         var arrived = new HashSet<Integer>();
-        for (int tick=10;tick<=400;tick++) {
+        for (int tick=10;tick<160;tick++) {
             demo.tick(tick);
             assertEquals(demo.nav.boss,waiting.feet);
             assertTrue(demo.frame().cycle().arrived().containsAll(arrived));
@@ -127,8 +126,10 @@ class HorrorCycleTest {
             }
         }
         assertEquals(30,arrived.size());
+        assertTrue(demo.heroes.stream().allMatch(h -> demo.nav.arena.contains(h.feet)));
+        demo.tick(160);
         assertEquals(arrived,demo.frame().cycle().participants());
-        assertTrue(demo.heroes.stream().allMatch(h -> !h.walking && demo.nav.arena.contains(h.feet)));
+        assertEquals(1600,demo.frame().cycle().boss().hp());
     }
 
     @Test void noHealingOrRewardOnFirstAlertTick() {

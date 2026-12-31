@@ -6,6 +6,7 @@ import io.github.alexsh.chattersvshorrors.navigation.HorrorCycle;
 import io.github.alexsh.chattersvshorrors.characters.Catalog;
 import io.github.alexsh.chattersvshorrors.events.EventData;
 import io.github.alexsh.chattersvshorrors.events.Combat;
+import io.github.alexsh.chattersvshorrors.events.BossData;
 import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.Texture;
@@ -52,8 +53,9 @@ public class Main extends ApplicationAdapter {
         Catalog catalog = Catalog.load(assets,true);
         EventData data = EventData.load(assets,true);
         Combat combat = Combat.load(assets,true);
+        var bosses = BossData.load(assets,data,true);
         if (Demo.accepts(arguments)) {
-            demo = new Demo(assets,arguments,catalog,data,combat);
+            demo = new Demo(assets,arguments,catalog,data,combat,bosses);
             english = arguments.length>1 && arguments[1].equalsIgnoreCase("EN");
         }
         WorldMap map = WorldLoader.load(file);
@@ -68,7 +70,7 @@ public class Main extends ApplicationAdapter {
             if (demo == null) {
                 session = LiveSession.start(arguments);
             } else {
-                fighters = new FighterView(assets, demo.frame(), textures,combat);
+                fighters = new FighterView(assets, demo.frame(), textures,combat,bosses);
                 session = startDemo(demo);
             }
         } catch (RuntimeException e) {
@@ -116,16 +118,22 @@ public class Main extends ApplicationAdapter {
         var frame = demo==null ? EMPTY : demo.frame();
         if (fighters != null) fighters.prepare(frame);
         batch.begin();
+        boolean warnings = frame.cycle().boss()!=null && frame.cycle().boss().warning()!=null;
         for (Draw draw : scene) {
             var item = draw.item();
+            if (warnings && (item.layer().equals("YSort") || item.layer().equals("Foreground"))) {
+                overlay.telegraph(batch,frame);
+                warnings = false;
+            }
             if (fighters != null) {
                 if (item.layer().equals("YSort")) fighters.drawAbove(batch, item.y());
                 if (item.layer().equals("Foreground")) fighters.drawAbove(batch, Double.NEGATIVE_INFINITY);
             }
             batch.draw(draw.regions()[item.tile().frameAt(millis)], item.x(), item.y(), item.width(), item.height());
         }
+        if (warnings) overlay.telegraph(batch,frame);
         if (fighters != null) fighters.drawAbove(batch, Double.NEGATIVE_INFINITY);
-        overlay.draw(batch,frame,english,renderNanos());
+        overlay.draw(batch,frame,english,renderNanos(),fighters==null ? null : fighters.portrait());
         batch.end();
     }
 

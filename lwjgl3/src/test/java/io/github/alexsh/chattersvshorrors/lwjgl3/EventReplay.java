@@ -8,6 +8,7 @@ import com.badlogic.gdx.graphics.PixmapIO;
 import io.github.alexsh.chattersvshorrors.Main;
 import io.github.alexsh.chattersvshorrors.events.Attempt;
 import io.github.alexsh.chattersvshorrors.navigation.Demo;
+import io.github.alexsh.chattersvshorrors.navigation.BossBattle;
 import io.github.alexsh.chattersvshorrors.simulation.LiveSession;
 import java.nio.file.Path;
 import java.util.HashSet;
@@ -29,7 +30,7 @@ public final class EventReplay extends Main {
         this.language = language;
         this.inputs = inputs;
         this.mode = inputs[0];
-        limit = mode.equals("--events") ? 2100 : 2600;
+        limit = mode.equals("--boss") ? 1200 : mode.equals("--events") ? 2100 : 2600;
     }
 
     @Override protected LiveSession startDemo(Demo demo) {
@@ -49,7 +50,8 @@ public final class EventReplay extends Main {
             window.tick(tick);
             var a = window.frame();
             var b = reference.frame();
-            if (!a.cycle().equals(b.cycle()) || !a.labels().equals(b.labels()) || !a.messages().equals(b.messages()) || !a.actors().equals(b.actors())
+            if (!a.cycle().equals(b.cycle()) || !a.labels().equals(b.labels())
+                || !a.messages().equals(b.messages()) || !a.actors().equals(b.actors())
                 || !a.corpses().equals(b.corpses()) || !a.flashes().equals(b.flashes()) || !a.combat().equals(b.combat()))
                 throw new AssertionError("Replay mismatch at tick "+tick);
             if (!a.flashes().isEmpty() || a.cycle().phase()!=phase || tick%50==0) break;
@@ -61,7 +63,17 @@ public final class EventReplay extends Main {
                 capture("alert");
                 if (window.frame().cycle().seconds()<=10) capture("march");
             }
-            case ASSEMBLY -> capture("assembly");
+            case BATTLE -> {
+                capture("battle");
+                var warning = window.frame().cycle().boss().warning();
+                if (warning!=null && tick-warning.start()>=warning.attack().warning()/2) capture(warning.attack().id());
+            }
+            case PEACE -> {
+                if (window.frame().corpses().stream().anyMatch(c -> c.id()==BossBattle.ID && tick-c.since()>=9))
+                    capture("victory");
+                if (captures.contains("victory") && window.frame().labels().values().stream()
+                    .anyMatch(l -> l.state()==Attempt.State.RESTING)) capture("return");
+            }
             default -> {}
         }
         if (mode.equals("--demo") || mode.equals("--hunt")) {
@@ -69,7 +81,7 @@ public final class EventReplay extends Main {
             if (frame.labels().values().stream().anyMatch(l -> l.state()==Attempt.State.SEEKING)) capture("seeking");
             if (!frame.combat().enemies().isEmpty()) capture("battle");
             for (var hit : frame.combat().hits()) capture(hit.damage()==0 ? "dodge" : "damage");
-            if (frame.corpses().stream().anyMatch(c -> c.id()<0 && tick-c.since()>=9)) capture("ghoul");
+            if (frame.corpses().stream().anyMatch(c -> c.id()<0 && c.id()!=BossBattle.ID && tick-c.since()>=9)) capture("ghoul");
             if (frame.labels().values().stream().anyMatch(l -> l.state()==Attempt.State.RESTING)) capture("camp");
         }
         if (mode.equals("--tavern")) {

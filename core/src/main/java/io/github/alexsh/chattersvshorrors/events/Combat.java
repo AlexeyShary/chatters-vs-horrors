@@ -28,13 +28,13 @@ public record Combat(List<Monster> monsters,int playerInterval,int corpseTicks,d
             .longValueExact());
     }
 
-    private static double distance(Csv.Row row,String key,double scale) {
+    static double distance(Csv.Row row,String key,double scale) {
         double n = row.number(key,true).doubleValue()*scale;
         if (!Double.isFinite(n) || n<=0) throw row.error(key,"invalid distance");
         return n;
     }
 
-    private static int ticks(Csv.Row row,String key) {
+    static int ticks(Csv.Row row,String key) {
         try {
             return row.number(key,true).movePointRight(1).intValueExact();
         } catch (ArithmeticException | IllegalArgumentException e) {

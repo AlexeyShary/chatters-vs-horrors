@@ -24,14 +24,18 @@ public final class SpriteContract {
     }
 
     static void validate(Path assets,Csv.Row row,boolean graphics) {
-        validate(assets,row,graphics,List.of("walk","idle","fish","attack","death","drink","seeking","celebrating"));
+        validate(assets,row,graphics,4,List.of("walk","idle","fish","attack","death","drink","seeking","celebrating"));
     }
 
     public static void monster(Path assets,Csv.Row row,boolean graphics) {
-        validate(assets,row,graphics,List.of("walk","idle","attack","death"));
+        validate(assets,row,graphics,4,List.of("walk","idle","attack","death"));
     }
 
-    private static void validate(Path assets,Csv.Row row,boolean graphics,List<String> clips) {
+    public static void boss(Path assets,Csv.Row row,boolean graphics) {
+        validate(assets,row,graphics,1,List.of("idle","attack","death"));
+    }
+
+    private static void validate(Path assets,Csv.Row row,boolean graphics,int facing,List<String> clips) {
         String set = row.required("sprite_set");
         try {
             Path dir = resolve(assets,set,graphics);
@@ -42,7 +46,7 @@ public final class SpriteContract {
                 var clip = manifest.require("animations").require(key);
                 int frames = clip.getInt("frames"), directions = clip.getInt("directions");
                 if (w<=0 || h<=0 || frames<=0 || clip.getInt("fps")<=0
-                    || directions!=(List.of("walk","idle","fish","attack").contains(key) ? 4 : 1))
+                    || directions!=(List.of("walk","idle","fish","attack").contains(key) ? facing : 1))
                     throw new IllegalArgumentException("Invalid animation "+key);
                 Path image = resolve(dir,clip.getString("file"),true);
                 try (var input = ImageIO.createImageInputStream(image.toFile())) {
