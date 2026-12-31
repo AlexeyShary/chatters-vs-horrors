@@ -1,5 +1,5 @@
 id,name,name_en,hp_multiplier,hp_per_level,attack_multiplier,attack_per_level,min_attack_percent,max_attack_percent,defense_multiplier,defense_per_level,dodge_multiplier,dodge_per_level,attack_range,sprite_set,generation_weight
 FIGHTER,Боец,Fighter,1.5,0.2,1.0,0.2,90,110,1.5,0.2,0.5,0.05,1,sprites/characters/fighter,1
-BERSERK,Берсерк,Berserker,1.7,0.3,1.5,0.2,50,150,0.5,0.2,0.5,0.05,1,sprites/characters/fighter,1
-MAGE,Маг,Mage,0.7,0.1,2.0,0.2,70,130,0.5,0.1,1.0,0.1,4,sprites/characters/fighter,1
-THEIF,Вор,Thief,0.7,0.1,1.0,0.2,70,130,0.75,0.15,1.5,0.2,1,sprites/characters/fighter,1
+BERSERK,Берсерк,Berserker,1.7,0.3,1.5,0.2,50,150,0.5,0.2,0.5,0.05,1,sprites/characters/berserk,1
+MAGE,Маг,Mage,0.7,0.1,2.0,0.2,70,130,0.5,0.1,1.0,0.1,4,sprites/characters/mage,1
+THEIF,Вор,Thief,0.7,0.1,1.0,0.2,70,130,0.75,0.15,1.5,0.2,1,sprites/characters/thief,1

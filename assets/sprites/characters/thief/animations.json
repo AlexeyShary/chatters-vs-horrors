@@ -1,0 +1,54 @@
+{
+  "frameWidth": 18,
+  "frameHeight": 24,
+  "animations": {
+    "walk": {
+      "file": "walk.png",
+      "frames": 4,
+      "fps": 9,
+      "directions": 4
+    },
+    "fish": {
+      "file": "fish.png",
+      "frames": 4,
+      "fps": 4,
+      "directions": 4
+    },
+    "attack": {
+      "file": "attack.png",
+      "frames": 4,
+      "fps": 10,
+      "directions": 4
+    },
+    "idle": {
+      "file": "idle.png",
+      "frames": 2,
+      "fps": 2,
+      "directions": 4
+    },
+    "death": {
+      "file": "death.png",
+      "frames": 4,
+      "fps": 5,
+      "directions": 1
+    },
+    "drink": {
+      "file": "drink.png",
+      "frames": 4,
+      "fps": 3,
+      "directions": 1
+    },
+    "seeking": {
+      "file": "seeking.png",
+      "frames": 4,
+      "fps": 4,
+      "directions": 1
+    },
+    "celebrating": {
+      "file": "celebrating.png",
+      "frames": 4,
+      "fps": 6,
+      "directions": 1
+    }
+  }
+}

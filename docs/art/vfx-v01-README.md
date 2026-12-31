@@ -1,6 +1,6 @@
 # ChattersVsHorrors — Gameplay VFX v01
 
-Финальный baseline производства VFX. Основание: ART_SPEC 0.7 §4.1–4.3, §6.3; GDD 0.8 §7.5, §10, §14–15. Fighter v02, Grave Ghoul v01 и The Hollow One v01 приняты владельцем. VFX и референсы UI/телеграфов включены в финальный набор для SDD; визуальная оценка в реальном рендере впереди.
+Финальный baseline производства VFX. Основание: ART_SPEC 0.8 §4.1–4.3, §6.3; GDD 0.9 §7.5, §10, §14–15. Все четыре класса (Fighter v02, Horned Reaver v01, Ember Scholar v01, Mossblade v01), Grave Ghoul v01 и The Hollow One v01 приняты владельцем. VFX и референсы UI/телеграфов включены в финальный набор для SDD; визуальная оценка в реальном рендере впереди.
 
 ## Ресурсы для рендера
 

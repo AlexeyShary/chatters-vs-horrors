@@ -1,4 +1,4 @@
-# Игровые данные — 0.6
+# Игровые данные — 0.7
 
 Контракты: [GDD](../../docs/GDD.md), [ART_SPEC](../../docs/ART_SPEC.md). CSV — источник контента и баланса, GDD — правил. Все значения здесь стартовые для тестирования, не итоговый баланс.
 
@@ -36,7 +36,18 @@
 
 ## Готовность данных
 
-Минимальный набор ресурсов произведён. Все четыре класса ссылаются на `sprites/characters/fighter` (18×24, 72 кадра). `GHOUL` — Могильный гуль / Grave Ghoul, `sprites/monsters/ghoul` (18×24, 44 кадра); бывший ZOMBIE и его директория переименованы. `HORROR` — Безликий / The Hollow One, `sprites/bosses/horror` (50×60, 12 кадров), технический ID и ссылки boss_attacks.csv сохранены. Размер кадра и FPS берутся из `animations.json` каждого комплекта. Нет глобального размера для монстров/боссов.
+Набор ресурсов произведён. В [classes.csv](classes.csv) четыре уникальных комплекта (каждый 18×24, 72 кадра, 8 PNG + manifest):
+
+| ID | sprite_set | Комплект |
+|---|---|---|
+| `FIGHTER` | [`sprites/characters/fighter`](../sprites/characters/fighter/animations.json) | Fighter v02 |
+| `BERSERK` | [`sprites/characters/berserk`](../sprites/characters/berserk/animations.json) | Horned Reaver v01 |
+| `MAGE` | [`sprites/characters/mage`](../sprites/characters/mage/animations.json) | Ember Scholar v01 |
+| `THEIF` | [`sprites/characters/thief`](../sprites/characters/thief/animations.json) | Mossblade v01 |
+
+При создании новых персонажей используется актуальный `sprite_set` из `classes.csv`. Уже созданные персонажи и старые сохранения сохраняют путь из собственного снимка класса (GDD §6.3, §12); автоматическая миграция снимков не вводится. Комплект fighter остаётся доступным.
+
+`GHOUL` — Могильный гуль / Grave Ghoul, `sprites/monsters/ghoul` (18×24, 44 кадра); бывший ZOMBIE переименован; старый каталог zombie в исходном архиве — неиспользуемый текущим CSV дубликат ghoul, не часть активного реестра. `HORROR` — Безликий / The Hollow One, `sprites/bosses/horror` (50×60, 12 кадров), технический ID и ссылки boss_attacks.csv сохранены. Размер кадра и FPS берутся из `animations.json` каждого комплекта. Нет глобального размера для монстров/боссов.
 
 | VFX | Кадр | frames | fps | offset_x | offset_y | Использование |
 |---|---|---:|---:|---:|---:|---|
@@ -44,6 +55,6 @@
 | GOLDEN_SPARKLES | 36×36 | 4 | 6 | 0 | -5 | GPU_5090 |
 | WASP_SWARM | 40×38 | 8 | 8 | 0 | -5 | WASP_DEATH |
 
-CSV уже обновлены; старый `docs/art/vfx-v01-data.patch` не применять (история производства). Все ссылки проверены статически, см. [CONTENT_AUDIT](../../docs/CONTENT_AUDIT.md). Реальная fail-fast валидация, загрузка, рендер и headless fixtures — задачи реализации, не подтверждены этим аудитом.
+CSV уже обновлены непосредственно: в этой редакции изменены только три поля sprite_set в classes.csv; предыдущие VFX и остальные CSV сохранены. Старый `docs/art/vfx-v01-data.patch` не применять (история производства). Все ссылки проверены статически, см. [CONTENT_AUDIT](../../docs/CONTENT_AUDIT.md). Реальная fail-fast валидация, загрузка, рендер и headless fixtures — задачи реализации, не подтверждены этим аудитом.
 
 Числовые коэффициенты и ID владельца (включая THEIF) сохранены, кроме намеренного переименования ZOMBIE → GHOUL; баланс не изменён. Вес мгновенной смерти при рыбалке 1/13, при охоте 1/14 при доступном PvE: высокий риск, не исправлять до полноценной балансировки на 16. Отступ спавна монстра 20 px сохранён; все 11 позиций статически доступны, проверить на 10.

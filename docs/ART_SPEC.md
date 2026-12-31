@@ -1,6 +1,6 @@
 # ChattersVsHorrors — Art & Map Specification
 
-**Версия:** 0.7 · финализированный арт-контракт MVP · 30.12.2026. Связанный документ: [GDD.md](GDD.md).
+**Версия:** 0.8 · арт-контракт MVP, уникальная графика четырёх классов · 31.12.2026. Связанный документ: [GDD.md](GDD.md).
 
 Метки: **[REQ]** — утверждённый контракт; **[STAGE]** — задача производства/проверки; **[EXAMPLE]** — визуальный ориентир, не жёсткий контракт. Размеры кадров и FPS произведённых комплектов зафиксированы в §3.1 и §4.1. Производство арта завершено; техническая приёмка остаётся отдельной задачей.
 
@@ -22,14 +22,14 @@
 
 | Артефакт | Содержание | Статус |
 |---|---|---|
-| Карта | Лес, озеро/причал, лагерь, дорога, пещера, кладбище, таверна | Сборка в Tiled завершена, карта принята владельцем; статическая проверка пройдена (77/77 активностей); приёмка LibGDX впереди |
+| Карта | Лес, озеро/причал, лагерь, дорога, пещера, кладбище, таверна | Сборка в Tiled завершена, карта принята владельцем; статическая проверка пройдена (77/77 активностей); отображение и навигация приняты на 03/05 по MAP_AUDIT |
 | Тайлы и объекты | Графика для сборки карты в Tiled, включая анимированные объекты с TSX | Созданы и использованы при сборке; реестр §6 |
-| Персонаж | Fighter v02, 18×24, 72 кадра | Принят владельцем, 8 PNG + manifest |
+| Персонажи (4 класса) | Fighter v02, Horned Reaver v01, Ember Scholar v01, Mossblade v01; каждый 18×24 и 72 кадра, всего 288 | Все приняты владельцем, 32 PNG + 4 manifests |
 | Монстр | Grave Ghoul v01, 18×24, 44 кадра | Принят владельцем, 4 PNG + manifest |
 | Horror | The Hollow One v01, 50×60, 12 кадров | Принят владельцем, 3 PNG + manifest |
 | Эффекты/UI | 3 VFX (20 кадров), телеграфы, HP, подписи, журнал | PNG и CSV готовы; макеты для SDD; программный рендер впереди |
 
-## 3. Анимации персонажа
+## 3. Анимации персонажа (контракт на каждый класс)
 
 | Анимация | Направления | Кадров на направление | Всего кадров |
 |---|---:|---:|---:|
@@ -45,15 +45,15 @@
 
 **[REQ]** Seeking — отдельная циклическая анимация осматривания в лесу. Celebrating — отдельная анимация радости после успешной рыбалки (например, персонаж подпрыгивает); не заменяется программным прыжком. Четыре кадра и одно направление для новых анимаций — базовый контракт.
 
-**[REQ]** Комплект персонажа — директория `sprite_set` с `animations.json` и отдельными прозрачными PNG по ключам `walk`, `fish`, `attack`, `idle`, `death`, `drink`, `seeking`, `celebrating`. Формат manifest: `frameWidth`, `frameHeight` (общие для комплекта), `animations` (объект по ключам, у каждого `file`, `frames`, `fps`, `directions`). Пример ключа walk: `{"file":"walk.png","frames":4,"fps":8,"directions":4}`. В PNG кадры слева направо, строки сверху вниз DOWN, LEFT, RIGHT, TOP; одно направление — одна строка DOWN. Размер PNG = frameWidth × frames по ширине, frameHeight × directions по высоте. Опора — центр нижней границы кадра (у ног); одинаковая точка во всех кадрах. Для базового комплекта персонажа `frameWidth=18`, `frameHeight=24`; это утверждённый масштаб для графики игровых классов. FPS фактических комплектов приведён в §3.1; источник для загрузчика — manifest. Число кадров в таблице — базовый контракт. Все анимации цикличны, кроме death: один проход, затем удержание лежащего последнего кадра до удаления тела. CELEBRATING циклична 4 с; RESTING использует idle; дальняя атака использует attack, без обязательных снарядов в MVP. Анимация атак отражает логическое действие, не задаёт момент нанесения урона; при переходе в новое состояние начинаем с первого кадра.
+**[REQ]** Комплект персонажа — директория `sprite_set` с `animations.json` и отдельными прозрачными PNG по ключам `walk`, `fish`, `attack`, `idle`, `death`, `drink`, `seeking`, `celebrating`. Формат manifest: `frameWidth`, `frameHeight` (общие для комплекта), `animations` (объект по ключам, у каждого `file`, `frames`, `fps`, `directions`). Пример ключа walk: `{"file":"walk.png","frames":4,"fps":8,"directions":4}`. В PNG кадры слева направо, строки сверху вниз DOWN, LEFT, RIGHT, TOP; одно направление — одна строка DOWN. Размер PNG = frameWidth × frames по ширине, frameHeight × directions по высоте. Опора — центр нижней границы кадра (у ног); одинаковая точка во всех кадрах. Для каждого из четырёх текущих комплектов персонажей `frameWidth=18`, `frameHeight=24`; это утверждённый масштаб для графики игровых классов. FPS фактических комплектов приведён в §3.1; источник для загрузчика — manifest. Число кадров в таблице — базовый контракт. Все анимации цикличны, кроме death: один проход, затем удержание лежащего последнего кадра до удаления тела. CELEBRATING циклична 4 с; RESTING использует idle; дальняя атака использует attack, без обязательных снарядов в MVP. Анимация атак отражает логическое действие, не задаёт момент нанесения урона; при переходе в новое состояние начинаем с первого кадра.
 
-**[REQ]** PNG базового персонажа: `walk.png`, `fish.png`, `attack.png` — 72×96 px каждый; `idle.png` — 36×96 px; `death.png`, `drink.png`, `seeking.png`, `celebrating.png` — 72×24 px каждый. Без полей и зазоров, итог 72 логических кадра. Размер кадра не задаёт размер коллизии или клетки навигации.
+**[REQ]** PNG каждого текущего комплекта персонажа: `walk.png`, `fish.png`, `attack.png` — 72×96 px каждый; `idle.png` — 36×96 px; `death.png`, `drink.png`, `seeking.png`, `celebrating.png` — 72×24 px каждый. Без полей и зазоров, итог 72 логических кадра. Размер кадра не задаёт размер коллизии или клетки навигации.
 
 **[REQ]** Монстр: минимум idle, walk, attack, death с тем же форматом (idle — 4×2, walk и attack — 4×4, death — 1×4 кадров). Horror: idle и attack (1 направление, 4 кадра каждая), death (1 направление, 4 кадра); стоит на месте, attack запускается с телеграфом, результат удара определяется симуляцией. Размеры и FPS текущих комплектов зафиксированы в §3.1. Манифест содержит только необходимые для типа анимации.
 
-### 3.1. Фактические комплекты MVP (30.12.2026)
+### 3.1. Фактические комплекты MVP (31.12.2026)
 
-**[REQ]** Приняты Fighter v02 (18×24, 72 кадра), Grave Ghoul v01 (18×24, 44 кадра), The Hollow One v01 (50×60, 12 кадров). Все четыре класса из classes.csv используют общий fighter. Размер кадра каждого вида монстра и босса определяется его собственным `animations.json`; глобального размера для существ нет. Загружать размеры и FPS из манифеста, а не из констант или таблицы документации. Прозрачный RGBA, nearest-neighbor; опора в мире `(x,y)`, нижний левый угол кадра `(x−frameWidth/2,y)`. Не менять коллизии и дистанции по габариту текстуры. RIGHT в текущих комплектах бойца и гуля зеркален LEFT, но уже нарисован в PNG; не зеркалить его повторно.
+**[REQ]** Приняты Fighter v02, Horned Reaver v01 (берсерк), Ember Scholar v01 (маг), Mossblade v01 (вор) — каждый 18×24, 72 кадра; Grave Ghoul v01 (18×24, 44 кадра), The Hollow One v01 (50×60, 12 кадров). Все четыре класса имеют собственный `sprite_set` в [classes.csv](../assets/data/classes.csv): `FIGHTER` → `sprites/characters/fighter`, `BERSERK` → `sprites/characters/berserk`, `MAGE` → `sprites/characters/mage`, `THEIF` → `sprites/characters/thief`. Историческое написание ID `THEIF` сохраняется. Размер кадра каждого комплекта определяется его собственным `animations.json`; глобального размера для существ нет. Загружать размеры и FPS из манифеста, а не из констант или таблицы документации. Прозрачный RGBA, nearest-neighbor; опора в мире `(x,y)`, нижний левый угол кадра `(x−frameWidth/2,y)`. Не менять коллизии и дистанции по габариту текстуры. RIGHT в текущих комплектах четырёх классов и гуля зеркален LEFT, но уже нарисован в PNG; не зеркалить его повторно.
 
 | Комплект | Ключ | Напр. | Кадров/напр. | FPS | PNG, px |
 |---|---|---:|---:|---:|---:|
@@ -65,6 +65,30 @@
 | Fighter v02 | [`drink`](../assets/sprites/characters/fighter/drink.png) | 1 | 4 | 3 | 72×24 |
 | Fighter v02 | [`seeking`](../assets/sprites/characters/fighter/seeking.png) | 1 | 4 | 3 | 72×24 |
 | Fighter v02 | [`celebrating`](../assets/sprites/characters/fighter/celebrating.png) | 1 | 4 | 6 | 72×24 |
+| Horned Reaver v01 | [`walk`](../assets/sprites/characters/berserk/walk.png) | 4 | 4 | 6 | 72×96 |
+| Horned Reaver v01 | [`fish`](../assets/sprites/characters/berserk/fish.png) | 4 | 4 | 4 | 72×96 |
+| Horned Reaver v01 | [`attack`](../assets/sprites/characters/berserk/attack.png) | 4 | 4 | 6 | 72×96 |
+| Horned Reaver v01 | [`idle`](../assets/sprites/characters/berserk/idle.png) | 4 | 2 | 2 | 36×96 |
+| Horned Reaver v01 | [`death`](../assets/sprites/characters/berserk/death.png) | 1 | 4 | 5 | 72×24 |
+| Horned Reaver v01 | [`drink`](../assets/sprites/characters/berserk/drink.png) | 1 | 4 | 3 | 72×24 |
+| Horned Reaver v01 | [`seeking`](../assets/sprites/characters/berserk/seeking.png) | 1 | 4 | 3 | 72×24 |
+| Horned Reaver v01 | [`celebrating`](../assets/sprites/characters/berserk/celebrating.png) | 1 | 4 | 6 | 72×24 |
+| Ember Scholar v01 | [`walk`](../assets/sprites/characters/mage/walk.png) | 4 | 4 | 8 | 72×96 |
+| Ember Scholar v01 | [`fish`](../assets/sprites/characters/mage/fish.png) | 4 | 4 | 4 | 72×96 |
+| Ember Scholar v01 | [`attack`](../assets/sprites/characters/mage/attack.png) | 4 | 4 | 6 | 72×96 |
+| Ember Scholar v01 | [`idle`](../assets/sprites/characters/mage/idle.png) | 4 | 2 | 2 | 36×96 |
+| Ember Scholar v01 | [`death`](../assets/sprites/characters/mage/death.png) | 1 | 4 | 5 | 72×24 |
+| Ember Scholar v01 | [`drink`](../assets/sprites/characters/mage/drink.png) | 1 | 4 | 3 | 72×24 |
+| Ember Scholar v01 | [`seeking`](../assets/sprites/characters/mage/seeking.png) | 1 | 4 | 3 | 72×24 |
+| Ember Scholar v01 | [`celebrating`](../assets/sprites/characters/mage/celebrating.png) | 1 | 4 | 6 | 72×24 |
+| Mossblade v01 | [`walk`](../assets/sprites/characters/thief/walk.png) | 4 | 4 | 9 | 72×96 |
+| Mossblade v01 | [`fish`](../assets/sprites/characters/thief/fish.png) | 4 | 4 | 4 | 72×96 |
+| Mossblade v01 | [`attack`](../assets/sprites/characters/thief/attack.png) | 4 | 4 | 10 | 72×96 |
+| Mossblade v01 | [`idle`](../assets/sprites/characters/thief/idle.png) | 4 | 2 | 2 | 36×96 |
+| Mossblade v01 | [`death`](../assets/sprites/characters/thief/death.png) | 1 | 4 | 5 | 72×24 |
+| Mossblade v01 | [`drink`](../assets/sprites/characters/thief/drink.png) | 1 | 4 | 3 | 72×24 |
+| Mossblade v01 | [`seeking`](../assets/sprites/characters/thief/seeking.png) | 1 | 4 | 4 | 72×24 |
+| Mossblade v01 | [`celebrating`](../assets/sprites/characters/thief/celebrating.png) | 1 | 4 | 6 | 72×24 |
 | Grave Ghoul v01 | [`idle`](../assets/sprites/monsters/ghoul/idle.png) | 4 | 2 | 2 | 36×96 |
 | Grave Ghoul v01 | [`walk`](../assets/sprites/monsters/ghoul/walk.png) | 4 | 4 | 6 | 72×96 |
 | Grave Ghoul v01 | [`attack`](../assets/sprites/monsters/ghoul/attack.png) | 4 | 4 | 8 | 72×96 |
@@ -73,9 +97,11 @@
 | The Hollow One v01 | [`attack`](../assets/sprites/bosses/horror/attack.png) | 1 | 4 | 3 | 200×60 |
 | The Hollow One v01 | [`death`](../assets/sprites/bosses/horror/death.png) | 1 | 4 | 4 | 200×60 |
 
-**[REQ]** Смерть бойца и гуля — падение вперёд к зрителю; смерть Безликого — оседание мантии, финальный кадр с оставшимися рогами и костями. Анимации однонаправленной смерти проигрывать один раз и удерживать последний кадр на протяжении жизни визуального трупа по правилам GDD; не вводить новые игровые таймеры из FPS. Horror неподвижен; idle цикличен, attack начинается с первым кадром телеграфа (циклический согласно общему контракту), урон строго по симуляции. Технический ID монстра — `GHOUL`; у босса — `HORROR`, отображаемые имена из CSV.
+**[REQ]** Смерть всех четырёх классов и гуля — падение вперёд к зрителю; смерть Безликого — оседание мантии, финальный кадр с оставшимися рогами и костями. Анимации однонаправленной смерти проигрывать один раз и удерживать последний кадр на протяжении жизни визуального трупа по правилам GDD; не вводить новые игровые таймеры из FPS. Horror неподвижен; idle цикличен, attack начинается с первым кадром телеграфа (циклический согласно общему контракту), урон строго по симуляции. Технический ID монстра — `GHOUL`; у босса — `HORROR`, отображаемые имена из CSV.
 
-**[STAGE]** Реальный рендер, качество движения, стабильность опоры и читаемость проверяются на этапах 03/05/07/09/10/13, а не по GIF. Реестр путей и превью — §6.3.
+**[REQ]** Берсерк атакует молотом, маг — вспышкой пламени внутри кадров `attack` (без обязательных отдельных снарядов или VFX ID), вор — кинжалами. FPS может отличаться между классами; частота урона, скорость движения и таймеры симуляции не меняются. При создании новых персонажей используется актуальный `sprite_set` из `classes.csv`. Уже созданные персонажи и старые сохранения сохраняют путь из собственного снимка класса (GDD §6.3, §12); автоматическая миграция снимков не вводится. Комплект fighter остаётся доступным.
+
+**[STAGE]** Реальный рендер новых комплектов, качество движения, стабильность опоры и читаемость проверяются в существующем загрузчике и на соответствующих этапах активностей/боёв, а не по GIF. Приёмка 03/05 и ранее принятых инкрементов сохраняется; проверить регрессию четырёх комплектов отдельно. Реестр путей и превью — §6.3.
 
 ## 4. Контракт Tiled
 
@@ -170,19 +196,19 @@
 
 ## 5. Процесс подготовки арта
 
-0. Smoke-test Tiled/LibGDX/масштабирования по ROADMAP 00A планировался до производства карты; визуальный арт уже собран, результат 00A пока не подтверждён. Закрыть 00A до технической приёмки 01 и перехода к 02/03; художественное производство уже закрыто.
+0. Smoke-test 00A планировался до производства карты; отдельный отчёт 00A в архиве не представлен. По актуальным ROADMAP и MAP_AUDIT этапы 02–08 приняты; не откатывать их. Оставшиеся проверки проводить как регрессию и в следующих инкрементах.
 1. Согласовать визуальный концепт полной карты и перспективу.
 2. Разбить карту на тайлы и объекты; соблюсти 10×10 px и контракт сборки.
 3. Выполнено: подготовлены ресурсы, собраны слои, коллизии и игровые маркеры; карта принята по результатам статической проверки. См. [MAP_AUDIT.md](MAP_AUDIT.md).
 4. Выполнено: сравнение размеров персонажа на карте, утверждён 18×24 px. Проверка подписей, HP и 30 участников в реальном рендере ещё предстоит.
-5. Выполнено: Fighter v02 принят.
+5. Выполнено: Fighter v02, Horned Reaver v01, Ember Scholar v01 и Mossblade v01 приняты; все четыре пути подключены в CSV.
 6. Выполнено: Grave Ghoul v01 и The Hollow One v01 приняты; три VFX и референсы телеграфов/UI подготовлены, CSV актуализированы. Реальный рендер и читаемость проверяются в соответствующих SDD-инкрементах.
 
 **[REQ]** Проверки: отсутствие размытия при целевом масштабе, прозрачность спрайтов, одинаковая опорная точка кадров, отсутствие обрезки, корректные направления, ссылки на существующие файлы в TSX, согласованность коллизий с видимой картой и достижимость обязательных точек; тесты растеризации прямоугольников, эллипсов, вогнутых полигонов, пересечений, касаний и границ карты. Сгенерированные изображения могут нуждаться в ручной пиксельной правке и нарезке; TSX должен быть рабочим XML, а не изображением.
 
 ## 6. Реестр ресурсов
 
-**[STAGE]** Реестр сверён с актуальным архивом карты от 30.12.2026 (Terrain & Water v0.3, остальные наборы v0.1): все 28 внешних TSX и PNG присутствуют, GID и ссылки на кадры проверены. Фактическое размещение и геометрия описаны в [MAP_AUDIT.md](MAP_AUDIT.md). Реальная загрузка и рендеринг в LibGDX проверяются на 00A/03/05.
+**[STAGE]** Реестр сверён с актуальным архивом карты от 30.12.2026 (Terrain & Water v0.3, остальные наборы v0.1): все 28 внешних TSX и PNG присутствуют, GID и ссылки на кадры проверены. Фактическое размещение и геометрия описаны в [MAP_AUDIT.md](MAP_AUDIT.md). Отображение карты и навигация приняты на 03/05 (MAP_AUDIT); новые комплекты персонажей проверяются отдельно.
 
 ### 6.1. Карта и исходники
 
@@ -236,7 +262,10 @@
 
 | ID / комплект | Игровые ресурсы | Превью и описание |
 |---|---|---|
-| Fighter v02 | [animations.json](../assets/sprites/characters/fighter/animations.json), 8 PNG в `assets/sprites/characters/fighter/` | [README](art/fighter-v02-README.md), [лист](art/fighter-v02-preview.png), [GIF](art/fighter-v02-animation-preview.gif), [на карте](art/fighter-v02-map-preview.png), [сравнение v01/v02](art/fighter-v02-comparison.png) |
+| `FIGHTER` / Fighter v02 | [animations.json](../assets/sprites/characters/fighter/animations.json), 8 PNG в `assets/sprites/characters/fighter/` | [README](art/fighter-v02-README.md), [лист](art/fighter-v02-preview.png), [GIF](art/fighter-v02-animation-preview.gif), [на карте](art/fighter-v02-map-preview.png), [сравнение v01/v02](art/fighter-v02-comparison.png) |
+| `BERSERK` / Horned Reaver v01 | [animations.json](../assets/sprites/characters/berserk/animations.json), 8 PNG в `assets/sprites/characters/berserk/` | [README](art/berserk-v01-README.md), [лист](art/berserk-v01-preview.png), [GIF](art/berserk-v01-animation-preview.gif), [на карте](art/berserk-v01-map-preview.png), [ракурсы](art/berserk-v01-directions.png) |
+| `MAGE` / Ember Scholar v01 | [animations.json](../assets/sprites/characters/mage/animations.json), 8 PNG в `assets/sprites/characters/mage/` | [README](art/mage-v01-README.md), [лист](art/mage-v01-preview.png), [GIF](art/mage-v01-animation-preview.gif), [на карте](art/mage-v01-map-preview.png), [ракурсы](art/mage-v01-directions.png) |
+| `THEIF` / Mossblade v01 | [animations.json](../assets/sprites/characters/thief/animations.json), 8 PNG в `assets/sprites/characters/thief/` | [README](art/thief-v01-README.md), [лист](art/thief-v01-preview.png), [GIF](art/thief-v01-animation-preview.gif), [на карте](art/thief-v01-map-preview.png), [ракурсы](art/thief-v01-directions.png) |
 | `GHOUL` / Grave Ghoul v01 | [animations.json](../assets/sprites/monsters/ghoul/animations.json), 4 PNG в `assets/sprites/monsters/ghoul/` | [README](art/ghoul-v01-README.md), [лист](art/ghoul-v01-preview.png), [GIF](art/ghoul-v01-animation-preview.gif), [на карте](art/ghoul-v01-map-preview.png) |
 | `HORROR` / The Hollow One v01 | [animations.json](../assets/sprites/bosses/horror/animations.json), 3 PNG в `assets/sprites/bosses/horror/` | [README](art/horror-v01-README.md), [лист](art/horror-v01-preview.png), [GIF](art/horror-v01-animation-preview.gif), [на карте](art/horror-v01-map-preview.png) |
 | `CTHULHU_TENTACLES` | [PNG](../assets/sprites/effects/cthulhu_tentacles.png) | VFX v01 |
@@ -245,9 +274,9 @@
 | VFX v01 | [effects.csv](../assets/data/effects.csv) | [README](art/vfx-v01-README.md), [лист](art/vfx-v01-preview.png), [GIF](art/vfx-v01-animation-preview.gif), [на карте](art/vfx-v01-map-preview.png) |
 | Телеграфы/UI | Программный рендер, без дополнительных текстур | §4.1.2 / §4.3 |
 
-Итого: 15 PNG существ, 3 manifests, 3 PNG VFX, 148 логических кадров (72+44+12+20), без учёта тайловых анимаций. Превью не являются runtime-ресурсами; GIF приблизительны по таймингу. См. [CONTENT_AUDIT.md](CONTENT_AUDIT.md) для проверки согласованности.
+Итого в активном реестре: 39 PNG существ, 6 manifests, 3 PNG VFX, 364 логических кадра (4×72+44+12+20), без учёта тайловых анимаций. Исторический дубликат `assets/sprites/monsters/zombie/` не используется актуальными CSV и не входит в эти числа. Превью не являются runtime-ресурсами; GIF приблизительны по таймингу. См. [CONTENT_AUDIT.md](CONTENT_AUDIT.md) для проверки согласованности.
 
-## 7. Статус производства на 30.12.2026
+## 7. Статус производства на 31.12.2026
 
 - [x] Утверждены концепт, палитра, чистая основа и структура слоёв.
 - [x] Собраны ландшафт, вода и объекты всех локаций; владелец принял визуальный результат в Tiled, подтвердил анимацию воды.
@@ -256,9 +285,9 @@
 - [x] Расставлены ActivityPoints (30 REST / 11 HUNT / 13 FISH / 23 DRINK), 2 SpawnPoints, TAVERN, 2 PvP-пары, многоугольная BossArena и BOSS_SPAWN; REFERENCE удалён, Foreground исправлен.
 - [x] Повторная статическая проверка: 77/77 активностей, оба спавна, 4 PvP-позиции и BOSS_SPAWN достижимы; все 11 позиций спавна монстров при отступе 20 px доступны; 144 допустимые клетки арены. Незначительные визуальные исключения приняты владельцем.
 - [x] Производство карты в Tiled закрыто; вопросы/доработки карты ведутся отдельно от производства персонажей и врагов.
-- [ ] Проверить 00A, включая TSX, bottom-center, преобразование координат и полигональные коллизии; подтвердить пригодность карты и достижимость точек по A* (01/05).
-- [x] Fighter v02, Grave Ghoul v01, The Hollow One v01 приняты; 128 кадров существ.
+- [x] Отображение карты и навигация приняты на 03/05 согласно MAP_AUDIT. Отдельное подтверждение 00A в этом архиве отсутствует.
+- [x] Все четыре класса, Grave Ghoul v01 и The Hollow One v01 приняты; 344 кадра существ (288 классов + 44 + 12).
 - [x] VFX v01 (20 кадров), CSV, реестр, превью и визуальный baseline телеграфов/UI готовы для SDD; отдельная визуальная оценка VFX в движке впереди.
-- [ ] Реальный рендер анимаций, VFX, телеграфов и UI; проверить читаемость при 30 персонажах и PvE-отступ на соответствующих этапах.
+- [ ] Регрессионная проверка четырёх комплектов и их FPS в LibGDX, дальнейшая приёмка VFX/телеграфов/UI и PvE-отступа на соответствующих этапах; ранее принятые 02–08 не переоткрывать.
 
 Освещение, смена суток/сезонов и дополнительные ambient VFX не входят в текущий MVP. Проверки в Tiled по отчёту владельца не равнозначны проверке LibGDX.

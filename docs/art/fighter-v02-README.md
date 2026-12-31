@@ -1,10 +1,10 @@
 # Fighter / Veteran v02
 
-Статус: принят владельцем 30.12.2026; ART_SPEC 0.7 §3.1/6.3. Проверка LibGDX впереди.
+Статус: принят владельцем 30.12.2026; ART_SPEC 0.8 §3.1/6.3. Проверка LibGDX впереди.
 
 ## Установка
 
-Распаковать архив в корень ChattersVsHorrors с сохранением путей и заменой 8 PNG и animations.json предыдущей версии (manifest идентичен). Превью и README v01 в docs/art/ можно удалить вручную или оставить для истории. Не копировать `assets` внутрь `assets`. В `assets/sprites/characters/fighter/` находятся 8 PNG и `animations.json`. CSV, GDD, ROADMAP и ART_SPEC актуализированы общим пакетом финализации; карта не изменена. Все четыре строки `classes.csv` уже указывают на `sprites/characters/fighter`. Превью в `docs/art/` не являются runtime-ресурсами.
+Распаковать архив в корень ChattersVsHorrors с сохранением путей и заменой 8 PNG и animations.json предыдущей версии (manifest идентичен). Превью и README v01 в docs/art/ можно удалить вручную или оставить для истории. Не копировать `assets` внутрь `assets`. В `assets/sprites/characters/fighter/` находятся 8 PNG и `animations.json`. CSV, GDD, ROADMAP и ART_SPEC актуализированы общим пакетом финализации; карта не изменена. Строка FIGHTER в `classes.csv` указывает на `sprites/characters/fighter`; остальные три класса теперь имеют собственные комплекты. Fighter остаётся доступным и для существующих снимков класса со старым путём. Превью в `docs/art/` не являются runtime-ресурсами.
 
 ## Контракт
 

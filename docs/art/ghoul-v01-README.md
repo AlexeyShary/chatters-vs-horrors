@@ -6,7 +6,7 @@
 
 Игровые ресурсы — `assets/sprites/monsters/ghoul/`. В финальном пакете ID `GHOUL`, путь `sprites/monsters/ghoul`, имена «Могильный гуль» / Grave Ghoul согласованы с `monsters.csv`. Старые ZOMBIE и `assets/sprites/monsters/zombie/` заменены; при наложении архива удалить старую директорию вручную либо через Git. PNG и manifest не перерисовывались.
 
-## Контракт ресурсов (ART_SPEC 0.7, §3)
+## Контракт ресурсов (ART_SPEC 0.8, §3)
 
 - RGBA PNG, прозрачный фон (alpha 0/255), нативный кадр 18×24 px. Размер данного комплекта не является глобальным размером монстров.
 - `animations.json` определяет размеры кадра и `file`, `frames`, `fps`, `directions` для каждого ключа.
