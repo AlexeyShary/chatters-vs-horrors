@@ -40,6 +40,10 @@ public final class Journal {
         add(english ? boss+" slew "+hero+"!" : boss+" убивает "+hero+"!");
     }
 
+    public void corruption(String hero,String name) {
+        add(english ? hero+" gains corruption: "+name+"." : hero+" получает порчу «"+name+"».");
+    }
+
     public void bossEnd(String boss,boolean victory,long xp) {
         if (victory) add(english ? boss+" defeated! +"+xp+" XP per survivor."
             : boss+" повержен! +"+xp+" XP каждому выжившему.");

@@ -37,7 +37,8 @@ public final class EventReplay extends Main {
         window = demo;
         reference = new Demo(Path.of("").toAbsolutePath(),inputs);
         if (mode.equals("--cycle") || mode.equals("--demo"))
-            limit = demo.frame().cycle().remainingTicks()+600;
+            limit = mode.equals("--cycle") && java.util.Arrays.asList(inputs).contains("--refill")
+                ? 2400 : demo.frame().cycle().remainingTicks()+600;
         return null;
     }
 
@@ -50,7 +51,7 @@ public final class EventReplay extends Main {
             window.tick(tick);
             var a = window.frame();
             var b = reference.frame();
-            if (!a.cycle().equals(b.cycle()) || !a.labels().equals(b.labels())
+            if (!a.cycle().equals(b.cycle()) || !a.labels().equals(b.labels()) || !a.attributes().equals(b.attributes())
                 || !a.messages().equals(b.messages()) || !a.actors().equals(b.actors())
                 || !a.corpses().equals(b.corpses()) || !a.flashes().equals(b.flashes()) || !a.combat().equals(b.combat()))
                 throw new AssertionError("Replay mismatch at tick "+tick);
@@ -148,7 +149,11 @@ public final class EventReplay extends Main {
         String mode = args.length>1 ? args[1] : "--events";
         String[] inputs = mode.equals("--demo")
             ? (args.length>2 ? java.util.Arrays.copyOfRange(args,1,args.length) : new String[]{mode,"30","42"})
-            : new String[]{mode,language};
+            : java.util.Arrays.copyOf(args,Math.max(2,args.length));
+        if (!mode.equals("--demo")) {
+            inputs[0] = mode;
+            inputs[1] = language;
+        }
         var replay = new EventReplay(language,inputs);
         new Lwjgl3Application(replay,config);
         if (replay.tick!=replay.limit) throw new AssertionError("Replay interrupted");

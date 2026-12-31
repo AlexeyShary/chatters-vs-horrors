@@ -50,6 +50,36 @@ class HorrorCycleTest {
         assertEquals(1200,HorrorCycle.load(file,false,120).snapshot(demo,0).remainingTicks());
     }
 
+    @Test void streamerTimerIncludesAlertAndRespectsOverrides(@TempDir Path temp) throws Exception {
+        var file = ROOT.resolve("data/simulation.csv");
+        var settings = temp.resolve("settings.json");
+        var demo = new Demo(ROOT,new String[]{"--demo","1","--timer","585"});
+        assertEquals(585,HorrorCycle.load(file,false,null,settings).snapshot(demo,0).seconds());
+        Files.writeString(settings,"{}");
+        assertEquals(585,HorrorCycle.load(file,false,null,settings).snapshot(demo,0).seconds());
+        Files.writeString(settings,"{\"bossTimerSeconds\":120}");
+        var cycle = HorrorCycle.load(file,false,null,settings);
+        assertEquals(120,cycle.snapshot(demo,0).seconds());
+        assertEquals(90,HorrorCycle.load(file,false,90,settings).snapshot(demo,0).seconds());
+        assertEquals(45,HorrorCycle.load(file,true,null,settings).snapshot(demo,0).seconds());
+        var events = new EventRun(new String[]{"--demo"},EventData.load(ROOT,false),Combat.load(ROOT,false),42);
+        assertFalse(cycle.advance(demo,events,1049));
+        assertTrue(cycle.advance(demo,events,1050));
+        assertEquals(ALERT,cycle.snapshot(demo,1050).phase());
+        cycle.advance(demo,events,1200);
+        assertEquals(BATTLE,cycle.snapshot(demo,1200).phase());
+    }
+
+    @Test void invalidStreamerTimerReportsFileAndKey(@TempDir Path temp) throws Exception {
+        var settings = temp.resolve("settings.json");
+        for (String value : List.of("15","-1","0","1.5","true","null","\"120\"","2147483648")) {
+            Files.writeString(settings,"{\"bossTimerSeconds\":"+value+"}");
+            var error = assertThrows(IllegalArgumentException.class,() ->
+                HorrorCycle.load(ROOT.resolve("data/simulation.csv"),false,null,settings));
+            assertTrue(error.getMessage().contains("settings.json") && error.getMessage().contains("bossTimerSeconds"));
+        }
+    }
+
     @Test void defaultCountdownAndEmptyWorldRepeat() {
         var demo = new Demo(ROOT,new String[]{"--demo","1"});
         demo.remove(demo.heroes.getFirst());

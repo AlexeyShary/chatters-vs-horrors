@@ -2,6 +2,8 @@ package io.github.alexsh.chattersvshorrors.navigation;
 
 import io.github.alexsh.chattersvshorrors.characters.Csv;
 import io.github.alexsh.chattersvshorrors.events.EventData;
+import com.badlogic.gdx.utils.JsonReader;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
 
@@ -27,11 +29,30 @@ public final class HorrorCycle {
     }
 
     static HorrorCycle load(Path file,boolean quick,Integer timer) {
+        return load(file,quick,timer,null);
+    }
+
+    static HorrorCycle load(Path file,boolean quick,Integer timer,Path settings) {
         var rows = Csv.read(file,"id","value");
         long peace = EventData.Timing.duration(rows,"PEACE_SECONDS");
         long alert = EventData.Timing.duration(rows,"ALERT_SECONDS");
         if (quick) peace = 300;
         if (timer!=null) peace = timer*10L-alert;
+        else if (!quick && settings!=null && !Files.notExists(settings)) {
+            try {
+                var json = new JsonReader().parse(Files.readString(settings));
+                if (!json.isObject()) throw new IllegalArgumentException("Expected object");
+                var seconds = json.get("bossTimerSeconds");
+                if (seconds!=null) {
+                    if (!seconds.isLong() || seconds.asLong()>Integer.MAX_VALUE || seconds.asLong()<=alert/10)
+                        throw new IllegalArgumentException("bossTimerSeconds must be an integer greater than ALERT_SECONDS ("
+                            +alert/10d+") and at most "+Integer.MAX_VALUE);
+                    peace = seconds.asLong()*10-alert;
+                }
+            } catch (Exception ex) {
+                throw new IllegalArgumentException(settings+": "+ex.getMessage(),ex);
+            }
+        }
         return new HorrorCycle(peace,alert);
     }
 
@@ -48,6 +69,8 @@ public final class HorrorCycle {
         }
         throw new IllegalArgumentException("Invalid --timer "+value+" (expected seconds or mm:ss)");
     }
+
+    boolean peaceful() { return phase==Phase.PEACE; }
 
     boolean advance(Demo demo,EventRun events,long tick) {
         long elapsed = tick-start;

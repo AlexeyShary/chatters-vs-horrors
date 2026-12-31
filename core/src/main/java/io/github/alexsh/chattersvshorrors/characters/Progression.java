@@ -58,7 +58,7 @@ public final class Progression {
         }
     }
 
-    private final Snapshot snapshot;
+    private Snapshot snapshot;
     private long xp;
     private long hp;
     private Stats stats;
@@ -78,6 +78,17 @@ public final class Progression {
     public void setHp(long value) {
         if (value<0 || value>stats.maxHp()) throw new IllegalArgumentException("HP outside valid range");
         hp = value;
+    }
+
+    void apply(Effect effect) {
+        if (hp==0 || snapshot.effects().stream().anyMatch(old -> old.id().equals(effect.id())))
+            throw new IllegalStateException("Cannot apply "+effect.id());
+        var effects = new java.util.ArrayList<>(snapshot.effects());
+        effects.add(effect);
+        var next = new Snapshot(snapshot.base(),snapshot.job(),snapshot.personality(),snapshot.thresholds(),effects);
+        stats = next.stats(level());
+        snapshot = next;
+        hp = Math.min(hp,stats.maxHp());
     }
 
     public void grantXp(long amount) {

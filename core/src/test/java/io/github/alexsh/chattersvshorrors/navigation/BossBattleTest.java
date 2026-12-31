@@ -17,7 +17,7 @@ class BossBattleTest {
     private static final EventData EVENTS = EventData.load(ROOT,false);
     private static final Boss ORIGINAL = BossData.load(ROOT,EVENTS,false).pick(0);
 
-    private static BossData fixture(int index,double radius,int warning,long damage,long hp,double reaction) {
+    static BossData fixture(int index,double radius,int warning,long damage,long hp,double reaction) {
         var a = ORIGINAL.attacks().get(index);
         var attack = new Attack(a.id(),a.target(),a.count(),radius,warning,damage,10,a.weight(),a.effect());
         var boss = new Boss(ORIGINAL.id(),ORIGINAL.name(),ORIGINAL.english(),hp,0,0,0,ORIGINAL.weight(),
@@ -55,7 +55,7 @@ class BossBattleTest {
         assertTrue(demo.heroes.stream().allMatch(h -> h.character.xp()==93 && h.state()==Attempt.State.CELEBRATING));
         ticks(demo,171,179);
         assertTrue(demo.frame().flashes().isEmpty());
-        assertTrue(demo.frame().messages().getLast().contains("93"));
+        assertTrue(demo.frame().messages().stream().anyMatch(line -> line.contains("93")));
         demo.tick(180);
         assertEquals(ALERT,demo.frame().cycle().phase());
         assertTrue(demo.heroes.stream().allMatch(h -> h.celebrateUntil==0 && h.character.xp()==93));
@@ -136,6 +136,7 @@ class BossBattleTest {
         assertEquals(List.of(runner),demo.heroes);
         assertEquals(BATTLE,demo.frame().cycle().phase());
         assertEquals(2,demo.frame().cycle().participants().size());
+        assertFalse(demo.join("Hero1"));
         assertEquals(runner.character.stats().maxHp(),runner.character.hp());
         assertNull(demo.frame().cycle().boss().warning());
         assertTrue(demo.frame().cycle().arrived().isEmpty());
@@ -152,6 +153,7 @@ class BossBattleTest {
         ticks(demo,1200,1210);
         assertFalse(demo.nav.arena.contains(runner.feet));
         assertEquals(75,runner.character.xp());
+        assertEquals(1,runner.character.snapshot().effects().size());
         assertEquals(1200,demo.frame().cycle().remainingTicks());
         ticks(demo,1211,1249);
         assertEquals(Attempt.State.CELEBRATING,runner.state());
@@ -216,8 +218,11 @@ class BossBattleTest {
         assertEquals(PEACE,ru.frame().cycle().phase());
         assertFalse(ru.heroes.isEmpty());
         assertTrue(ru.heroes.stream().allMatch(h -> h.character.xp()==75));
-        assertTrue(ru.frame().messages().getLast().contains("повержен"));
-        assertTrue(en.frame().messages().getLast().contains("defeated"));
+        assertTrue(ru.frame().messages().stream().anyMatch(line -> line.contains("повержен")));
+        assertTrue(en.frame().messages().stream().anyMatch(line -> line.contains("defeated")));
+        assertEquals(ru.frame().attributes(),en.frame().attributes());
+        assertEquals(ru.heroes.size(),ru.frame().messages().stream().filter(s -> s.contains("получает порчу")).count());
+        assertEquals(en.heroes.size(),en.frame().messages().stream().filter(s -> s.contains("gains corruption")).count());
         assertTrue(ru.frame().messages().stream().noneMatch(s -> s.contains("Победитель")));
         assertEquals(30-ru.heroes.size(),ru.frame().messages().stream().filter(s -> s.contains("убивает")).count());
     }

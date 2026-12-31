@@ -1,4 +1,5 @@
 {
+  "bossTimerSeconds": 585,
   "showDamage": true,
   "showDodge": true
 }

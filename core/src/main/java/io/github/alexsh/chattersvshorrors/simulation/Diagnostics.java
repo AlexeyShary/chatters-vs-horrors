@@ -20,7 +20,8 @@ public final class Diagnostics {
             var demo = new Demo(root,args);
             boolean events = !args[0].equals("--navigation");
             long ticks = switch (args[0]) {
-                case "--cycle", "--demo" -> demo.frame().cycle().remainingTicks()+600;
+                case "--cycle" -> Arrays.asList(args).contains("--refill") ? 2400 : demo.frame().cycle().remainingTicks()+600;
+                case "--demo" -> demo.frame().cycle().remainingTicks()+600;
                 case "--tavern", "--camp", "--fishing", "--hunt" -> 2600;
                 case "--boss" -> 1200;
                 case "--events" -> 2100;

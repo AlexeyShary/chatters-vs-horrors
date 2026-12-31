@@ -109,6 +109,7 @@ class TavernTest {
         assertTrue(start>2 && firstHit>=start+10);
         assertEquals(1,demo.heroes.size());
         assertEquals(1,demo.frame().corpses().size());
+        assertFalse(demo.owners.containsValue(demo.frame().corpses().getFirst().id()));
         assertEquals(5,demo.heroes.getFirst().character.xp());
         assertTrue(demo.heroes.getFirst().returning);
         assertEquals(2,demo.frame().messages().size());

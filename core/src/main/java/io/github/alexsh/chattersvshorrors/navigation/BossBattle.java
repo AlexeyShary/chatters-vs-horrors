@@ -194,6 +194,8 @@ public final class BossBattle {
             events.corpses.add(new Corpse(ID,demo.nav.boss,boss.sprites(),tick));
             for (var h : demo.heroes) {
                 h.character.grantXp(boss.xp());
+                demo.corruption.grant(h.character,events.corruptionRandom)
+                    .ifPresent(entry -> events.journal.corruption(h.nick(),entry.title(events.english)));
                 h.fightingBoss = h.walking = false;
                 h.path.clear();
                 h.celebrateUntil = tick+events.data.timing().celebration();

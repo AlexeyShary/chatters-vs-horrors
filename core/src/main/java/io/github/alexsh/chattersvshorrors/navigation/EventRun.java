@@ -11,7 +11,7 @@ final class EventRun {
     private final SplittableRandom rng;
     private final List<Duel> duels = new ArrayList<>();
     final Combat combat;
-    final SplittableRandom strikes, ties, bossRandom;
+    final SplittableRandom strikes, ties, bossRandom, corruptionRandom;
     private final SplittableRandom spawns;
     private final Map<Integer,Hunt> hunts = new LinkedHashMap<>();
     final List<Hit> hits = new ArrayList<>();
@@ -48,6 +48,7 @@ final class EventRun {
         strikes = root.split();
         ties = root.split();
         bossRandom = root.split();
+        corruptionRandom = root.split();
         english = !mixed && args.length>1 && args[1].equalsIgnoreCase("EN");
         alarm = !mixed && args.length>2 ? Long.parseLong(args[2]) : Long.MAX_VALUE;
         if (!mixed && (alarm<=0 || args.length>3 || (args.length>1 && !english && !args[1].equalsIgnoreCase("RU"))))

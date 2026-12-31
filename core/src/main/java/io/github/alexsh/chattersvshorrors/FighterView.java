@@ -1,5 +1,6 @@
 package io.github.alexsh.chattersvshorrors;
 
+import io.github.alexsh.chattersvshorrors.characters.Catalog;
 import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
@@ -37,9 +38,9 @@ final class FighterView {
 
     TextureRegion portrait() { return portrait; }
 
-    FighterView(Path assets, Demo.Frame initial, List<Texture> textures,Combat combat,BossData bosses) {
-        for (var actor : initial.actors()) {
-            sets.computeIfAbsent(actor.spriteSet(), key -> {
+    FighterView(Path assets, Catalog catalog, List<Texture> textures,Combat combat,BossData bosses) {
+        for (var job : catalog.jobs()) {
+            sets.computeIfAbsent(job.spriteSet(), key -> {
                 Path dir = assets.resolve(key);
                 var manifest = new JsonReader().parse(new FileHandle(dir.resolve("animations.json").toFile()));
                 return new Clips(clip(dir,manifest,"walk",textures),clip(dir,manifest,"idle",textures),

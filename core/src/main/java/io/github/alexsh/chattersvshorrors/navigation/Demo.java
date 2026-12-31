@@ -7,6 +7,7 @@ import io.github.alexsh.chattersvshorrors.events.EventData;
 import io.github.alexsh.chattersvshorrors.events.Rest;
 import io.github.alexsh.chattersvshorrors.events.Combat;
 import io.github.alexsh.chattersvshorrors.events.BossData;
+import io.github.alexsh.chattersvshorrors.characters.Corruption;
 import java.nio.file.Path;
 import java.util.*;
 
@@ -58,9 +59,10 @@ public final class Demo {
         public double bottom() { return anchor.y()+effect.dy(); }
     }
     public record Corpse(int id, Point feet, String spriteSet, long since) {}
+    public record Attributes(Progression.Stats stats,List<Progression.Effect> effects) {}
     public record Frame(long tick, long published, List<Actor> actors, Map<Integer,Label> labels,
                         List<String> messages, List<Flash> flashes, List<Corpse> corpses,CombatFrame combat,
-                        HorrorCycle.Snapshot cycle) {}
+                        HorrorCycle.Snapshot cycle, Map<Integer,Attributes> attributes) {}
 
     public static boolean accepts(String[] args) {
         return args.length>0 && (args[0].equals("--navigation") || usesEvents(args));
@@ -100,9 +102,15 @@ public final class Demo {
             return returning ? Attempt.State.TO_CAMP : Attempt.State.IDLE;
         }
 
-        String nick() { return "Hero"+id; }
+        private final String nick;
+        String nick() { return nick; }
 
         Hero(int id, Point feet, Progression character) {
+            this(id,"Hero"+id,feet,character);
+        }
+
+        Hero(int id,String nick,Point feet,Progression character) {
+            this.nick = nick;
             this.character = character;
             this.id = id;
             this.feet = feet;
@@ -137,6 +145,11 @@ public final class Demo {
     private final EventRun events;
     private final HorrorCycle cycle;
     final BossData bosses;
+    final Corruption corruption;
+    private final Catalog catalog;
+    private final boolean refill;
+    private final int initialCount;
+    private int nextLife;
 
     public Demo(Path assets, String[] args) {
         this(assets,args,Catalog.load(assets,false));
@@ -157,6 +170,14 @@ public final class Demo {
 
     public Demo(Path assets,String[] args,Catalog catalog,EventData data,Combat combat,BossData bosses) {
         this.bosses = bosses;
+        this.catalog = catalog;
+        refill = Arrays.asList(args).contains("--refill");
+        if (refill) {
+            if (!Set.of("--demo","--cycle","--boss").contains(args[0])
+                    || Collections.frequency(Arrays.asList(args),"--refill")!=1)
+                throw new IllegalArgumentException("Use --refill once with --demo, --cycle or --boss");
+            args = Arrays.stream(args).filter(arg -> !arg.equals("--refill")).toArray(String[]::new);
+        }
         boolean scripted = usesEvents(args) && !args[0].equals("--demo");
         Options options = scripted ? new Options(switch (args[0]) {
             case "--fishing" -> 14;
@@ -167,18 +188,20 @@ public final class Demo {
         nav = Navigation.load(assets,catalog);
         events = usesEvents(args) ? new EventRun(args,data,combat,options.seed()) : null;
         cycle = events!=null && (events.mixed || events.cycling || events.immediate)
-            ? HorrorCycle.load(assets.resolve("data/simulation.csv"),events.cycling,options.timer()) : null;
+            ? HorrorCycle.load(assets.resolve("data/simulation.csv"),events.cycling,options.timer(),
+                assets.resolveSibling("config/settings.json")) : null;
+        corruption = cycle==null ? null : Corruption.load(assets);
+        initialCount = options.count();
         seed = options.seed();
         random = new SplittableRandom(seed);
         System.out.println("Demo heroes="+options.count()+" seed="+options.seed());
         for (int i=1;i<=options.count();i++) {
-            var profile = catalog.generate(random);
-            var hero = new Hero(i,nav.spawns.get(random.nextInt(nav.spawns.size())),profile);
+            var hero = spawn("Hero"+i);
+            var profile = hero.character;
             if (events!=null && events.camp) {
                 hero.returning = true;
                 profile.setHp(Math.max(1,profile.stats().maxHp()/4));
             }
-            heroes.add(hero);
             var personality = profile.snapshot().personality();
             System.out.println("HERO id="+i+" class="+profile.snapshot().job().id()+" personality="+personality.id()
                 +" level="+profile.level()+" xp="+profile.xp()+" hp="+profile.hp()+" "+profile.stats()
@@ -189,11 +212,30 @@ public final class Demo {
         publish(0,heroes.stream().map(h -> actor(h,List.of(h.feet))).toList());
     }
 
+    private Hero spawn(String nick) {
+        var profile = catalog.generate(random);
+        var hero = new Hero(++nextLife,nick,nav.spawns.get(random.nextInt(nav.spawns.size())),profile);
+        heroes.add(hero);
+        return hero;
+    }
+
+    // Called only on the simulation thread after checking the alarm.
+    boolean join(String nick) {
+        if (cycle==null || !cycle.peaceful() || heroes.size()>=30 || nick==null || nick.isBlank()
+                || heroes.stream().anyMatch(h -> h.nick().equals(nick))) return false;
+        spawn(nick);
+        return true;
+    }
+
+    public boolean english() { return events!=null && events.english; }
+
     private void publish(long tick,List<Actor> actors) {
         var labels = new HashMap<Integer,Label>();
-        boolean en = events!=null && events.english;
+        boolean en = english();
+        var attributes = new HashMap<Integer,Attributes>();
         for (Hero h : heroes) {
             var c = h.character;
+            attributes.put(h.id,new Attributes(c.stats(),c.snapshot().effects()));
             var job = c.snapshot().job();
             var personality = c.snapshot().personality();
             String description = (en ? job.englishName() : job.fields().get("name"))+" "
@@ -205,7 +247,7 @@ public final class Demo {
             events==null ? List.of() : events.journal.lines(),events==null ? List.of() : List.copyOf(events.flashes),
             events==null ? List.of() : List.copyOf(events.corpses),
             events==null ? CombatFrame.EMPTY : events.combatFrame(),
-            cycle==null ? HorrorCycle.Snapshot.OFF : cycle.snapshot(this,tick));
+            cycle==null ? HorrorCycle.Snapshot.OFF : cycle.snapshot(this,tick),Map.copyOf(attributes));
     }
 
     public Frame frame() { return frame; }
@@ -260,6 +302,9 @@ public final class Demo {
     public void tick(long tick) {
         if (events!=null && tick==events.alarm) events.cancelAll(this);
         boolean mobilized = cycle!=null && cycle.advance(this,events,tick);
+        if (refill && !mobilized && heroes.size()<30) {
+            for (int i=1;i<=initialCount;i++) join("Hero"+i);
+        }
         var traces = new HashMap<Integer,List<Point>>();
         for (var h : heroes) {
             if (mobilized && cycle.battle!=null) {

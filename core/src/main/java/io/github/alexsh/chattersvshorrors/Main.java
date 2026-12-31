@@ -21,7 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class Main extends ApplicationAdapter {
-    private static final Demo.Frame EMPTY = new Demo.Frame(0,0,List.of(),java.util.Map.of(),List.of(),List.of(),List.of(),Demo.CombatFrame.EMPTY,HorrorCycle.Snapshot.OFF);
+    private static final Demo.Frame EMPTY = new Demo.Frame(0,0,List.of(),java.util.Map.of(),List.of(),List.of(),List.of(),Demo.CombatFrame.EMPTY,HorrorCycle.Snapshot.OFF,java.util.Map.of());
     private record Draw(WorldMap.Placement item, TextureRegion[] regions) {}
 
     private final List<Texture> textures = new ArrayList<>();
@@ -56,7 +56,7 @@ public class Main extends ApplicationAdapter {
         var bosses = BossData.load(assets,data,true);
         if (Demo.accepts(arguments)) {
             demo = new Demo(assets,arguments,catalog,data,combat,bosses);
-            english = arguments.length>1 && arguments[1].equalsIgnoreCase("EN");
+            english = demo.english();
         }
         WorldMap map = WorldLoader.load(file);
         try {
@@ -70,7 +70,7 @@ public class Main extends ApplicationAdapter {
             if (demo == null) {
                 session = LiveSession.start(arguments);
             } else {
-                fighters = new FighterView(assets, demo.frame(), textures,combat,bosses);
+                fighters = new FighterView(assets, catalog, textures,combat,bosses);
                 session = startDemo(demo);
             }
         } catch (RuntimeException e) {

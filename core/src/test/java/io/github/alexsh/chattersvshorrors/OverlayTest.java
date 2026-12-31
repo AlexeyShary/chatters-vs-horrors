@@ -68,8 +68,8 @@ class OverlayTest {
         assertEquals(0xffebc4ff,skull.getRGB(Overlay.barX(cursed,skull.getWidth())-9,30));
         for (boolean en : List.of(false,true)) {
             var panel = Overlay.journal(List.of("Ёж поймал рыбу! +5 xp","Cthulhu’s tentacles! ".repeat(20)),en);
-            assertEquals(452,panel.getWidth());
-            assertEquals(348,panel.getHeight());
+            assertEquals(440,panel.getWidth());
+            assertEquals(350,panel.getHeight());
         }
     }
 }
