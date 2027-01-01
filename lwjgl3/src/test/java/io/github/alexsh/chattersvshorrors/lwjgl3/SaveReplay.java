@@ -35,7 +35,7 @@ public final class SaveReplay extends Main {
         Path root = Path.of("").toAbsolutePath();
         var events = EventData.load(root,false);
         reference = new Demo(root,inputs,Catalog.load(root,false),events,Combat.load(root,false),
-            BossData.load(root,events,false),ordinaryDemo() ? null : isolated);
+            BossData.load(root,events,false),ordinaryDemo() ? null : isolated,live::seed);
         if (live.living().size()!=(ordinaryDemo() ? 2 : 15) || !live.living().equals(reference.living())
                 || !live.frame().actors().equals(reference.frame().actors()))
             throw new AssertionError("Unexpected starting roster");

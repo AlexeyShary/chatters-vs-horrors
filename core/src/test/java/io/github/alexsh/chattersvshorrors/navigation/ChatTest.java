@@ -1,12 +1,43 @@
 package io.github.alexsh.chattersvshorrors.navigation;
 
 import io.github.alexsh.chattersvshorrors.twitch.Irc;
+import io.github.alexsh.chattersvshorrors.characters.Catalog;
+import io.github.alexsh.chattersvshorrors.characters.CharacterSave;
+import io.github.alexsh.chattersvshorrors.events.*;
+import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import static io.github.alexsh.chattersvshorrors.twitch.Irc.Action.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ChatTest {
+    @Test void regularSessionsUseFreshSeedsAndCanBeReplayed(@TempDir Path temp) {
+        var root = Path.of(System.getProperty("assetsDir"));
+        var catalog = Catalog.load(root,false);
+        var events = EventData.load(root,false);
+        var combat = Combat.load(root,false);
+        var bosses = BossData.load(root,events,false);
+        var save = new CharacterSave(temp.resolve("characters.json"));
+        var seeds = new java.util.concurrent.atomic.AtomicLong(100);
+        java.util.function.Supplier<Demo> launch = () -> new Demo(root,new String[0],catalog,
+            events,combat,bosses,save,seeds::getAndIncrement);
+        var first = launch.get();
+        var second = launch.get();
+        assertEquals(100,first.seed());
+        assertEquals(101,second.seed());
+        seeds.set(first.seed());
+        var replay = launch.get();
+        for (var game : java.util.List.of(first,second,replay)) {
+            assertTrue(game.living().isEmpty());
+            for (int i=0;i<10;i++) game.receive(new Irc.Input("guest"+i,CHAT));
+            game.tick(1);
+        }
+        assertNotEquals(first.living(),second.living());
+        assertEquals(first.living(),replay.living());
+        assertEquals(42,Demo.Options.parse(new String[]{"--demo","15"}).seed());
+        assertEquals(123,Demo.Options.parse(new String[]{"--demo","15","123"}).seed());
+    }
+
     private static Demo world() {
         var demo = new Demo(Path.of(System.getProperty("assetsDir")),new String[]{"--demo","1","--timer","16"});
         demo.remove(demo.heroes.getFirst());

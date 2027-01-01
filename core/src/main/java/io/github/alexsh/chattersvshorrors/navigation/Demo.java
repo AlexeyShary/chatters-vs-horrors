@@ -141,6 +141,7 @@ public final class Demo {
 
     final Navigation nav;
     final long seed;
+    public long seed() { return seed; }
     final List<Hero> heroes = new ArrayList<>();
     final Map<String,Integer> owners = new HashMap<>();
     private final SplittableRandom random;
@@ -178,6 +179,12 @@ public final class Demo {
 
     public Demo(Path assets,String[] args,Catalog catalog,EventData data,Combat combat,BossData bosses,
                 CharacterSave save) {
+        this(assets,args,catalog,data,combat,bosses,save,java.util.concurrent.ThreadLocalRandom.current()::nextLong);
+    }
+
+    // Replays supply the original session seed. Explicit demo seeds remain authoritative.
+    public Demo(Path assets,String[] args,Catalog catalog,EventData data,Combat combat,BossData bosses,
+                CharacterSave save, java.util.function.LongSupplier sessionSeed) {
         boolean regular = args.length==0;
         if (save!=null) {
             if (regular) args = new String[]{"--demo"};
@@ -198,7 +205,8 @@ public final class Demo {
             args = Arrays.stream(args).filter(arg -> !arg.equals("--refill")).toArray(String[]::new);
         }
         boolean scripted = usesEvents(args) && !args[0].equals("--demo");
-        Options options = scripted ? new Options(switch (args[0]) {
+        Options options = regular ? new Options(0,sessionSeed.getAsLong(),null)
+            : scripted ? new Options(switch (args[0]) {
             case "--fishing" -> 14;
             case "--hunt" -> 11;
             case "--tavern" -> 23;

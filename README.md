@@ -1,10 +1,10 @@
 **Русский** · [English](README.en.md)
 
-# ChattersVsHorrors 1.0
+# ChattersVsHorrors 1.0.1
 
 ## Быстрый старт
 
-1. Скачайте `ChattersVsHorrors-1.0-Windows-x64.zip` из [Releases](https://github.com/AlexeyShary/chatters-vs-horrors/releases). Распакуйте **весь архив** в папку с правом записи. Java уже в комплекте.
+1. Скачайте `ChattersVsHorrors-1.0.1-Windows-x64.zip` из [Releases](https://github.com/AlexeyShary/chatters-vs-horrors/releases). Распакуйте **весь архив** в папку с правом записи. Java уже в комплекте.
 2. Запустите `ChattersVsHorrors.exe`. Нажмите **F2** или шестерёнку в левом нижнем углу.
 3. Введите имя канала Twitch или вставьте ссылку через **Ctrl+V**. Нажмите **«Подключиться»**. Когда появится зелёная строка «Текущий статус: Подключено к …», попросите зрителя написать в чат. Авторизация и токен не нужны.
 4. Выберите язык, таймер босса, лимит автовхода и отображение урона и уворотов. Нажмите **«Применить»**. Кнопка **«Офлайн»** отключает чат и автоподключение при следующем запуске. **«Сброс героев»** после подтверждения убивает всех персонажей.
@@ -99,4 +99,4 @@ GOLDEN_BOOT,XP,2,5,,{hero} выловил золотой сапог! +{xp} XP,{h
 .\gradlew.bat :lwjgl3:windowsRelease
 ```
 
-Версия задаётся в [gradle.properties](gradle.properties) через `projectVersion=1.0`. Архив для стримеров появится в `lwjgl3/build/distributions/ChattersVsHorrors-1.0-Windows-x64.zip`. В него попадёт чистый профиль из `lwjgl3/release/config/`. Личные настройки и сохранения останутся на компьютере разработчика.
+Версия задаётся в [gradle.properties](gradle.properties) через `projectVersion=1.0.1`. Архив для стримеров появится в `lwjgl3/build/distributions/ChattersVsHorrors-1.0.1-Windows-x64.zip`. В него попадёт чистый профиль из `lwjgl3/release/config/`. Личные настройки и сохранения останутся на компьютере разработчика.

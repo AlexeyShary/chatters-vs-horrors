@@ -26,7 +26,7 @@ public final class ChatReplay extends Main {
         Path root = Path.of("").toAbsolutePath();
         var events = EventData.load(root,false);
         reference = new Demo(root,new String[0],Catalog.load(root,false),events,Combat.load(root,false),
-            BossData.load(root,events,false),saveFile(root));
+            BossData.load(root,events,false),saveFile(root),world::seed);
         return null;
     }
 

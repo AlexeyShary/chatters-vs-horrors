@@ -1,10 +1,10 @@
 [Русский](README.md) · **English**
 
-# ChattersVsHorrors 1.0
+# ChattersVsHorrors 1.0.1
 
 ## Quick start
 
-1. Download `ChattersVsHorrors-1.0-Windows-x64.zip` from [Releases](https://github.com/AlexeyShary/chatters-vs-horrors/releases). Extract **the entire archive** to a writable folder. Java is included.
+1. Download `ChattersVsHorrors-1.0.1-Windows-x64.zip` from [Releases](https://github.com/AlexeyShary/chatters-vs-horrors/releases). Extract **the entire archive** to a writable folder. Java is included.
 2. Run `ChattersVsHorrors.exe`. Press **F2** or click the gear in the bottom left. Select **EN** next to **Язык** to switch to English.
 3. Enter your Twitch channel name or paste its URL with **Ctrl+V**. Click **Connect**. Once the status turns green and shows your channel, ask a viewer to send a message. You don’t need to sign in or provide a token.
 4. Set the boss timer, auto-join limit and whether to show damage and dodges. Click **Apply**. **Offline** disconnects from chat and disables automatic connection on the next launch. Confirming a hero reset kills every active hero.
@@ -99,4 +99,4 @@ On Windows x64, install a full JDK 21 and run these commands from the repository
 .\gradlew.bat :lwjgl3:windowsRelease
 ```
 
-Set the version in [gradle.properties](gradle.properties) with `projectVersion=1.0`. The shareable archive appears at `lwjgl3/build/distributions/ChattersVsHorrors-1.0-Windows-x64.zip`. It uses a clean profile from `lwjgl3/release/config/` and excludes the developer’s personal settings and saves.
+Set the version in [gradle.properties](gradle.properties) with `projectVersion=1.0.1`. The shareable archive appears at `lwjgl3/build/distributions/ChattersVsHorrors-1.0.1-Windows-x64.zip`. It uses a clean profile from `lwjgl3/release/config/` and excludes the developer’s personal settings and saves.
