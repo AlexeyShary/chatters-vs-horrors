@@ -1,0 +1,2 @@
+id,name,name_en,hp,min_attack,max_attack,defense,dodge_chance,attack_range,attack_interval_seconds,xp,spawn_weight,sprite_set
+GHOUL,Могильный гуль,Grave Ghoul,25,3,7,5,0,2,1,15,1,sprites/monsters/ghoul

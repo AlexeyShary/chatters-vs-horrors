@@ -1,0 +1,5 @@
+id,name,name_en,hunting_weight,fishing_weight,drinking_weight,generation_weight
+DRUNKARD,Бухарь,Drunkard,1,1,3,1
+CHILLMAN,Чиларь,Chill Guy,1,3,3,1
+WITCHER,Ведьмак,Witcher,3,1,3,1
+BREADWINNER,Добытчик,Breadwinner,3,3,1,1

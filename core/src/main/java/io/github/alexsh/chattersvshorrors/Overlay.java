@@ -319,12 +319,14 @@ final class Overlay {
             entry.getValue().dispose();
             return true;
         });
-        for (var label : frame.labels().values()) labels.computeIfAbsent(label,l -> upload(label(l)));
-        for (var actor : frame.actors()) {
-            var pos = actor.position(fraction);
-            var texture = labels.get(frame.labels().get(actor.id()));
-            float w = texture.getWidth()/2f;
-            batch.draw(texture,(float)pos.x()-w/2,(float)pos.y()+26,w,HEIGHT);
+        if (frame.cycle().phase()!=HorrorCycle.Phase.BATTLE) {
+            for (var label : frame.labels().values()) labels.computeIfAbsent(label,l -> upload(label(l)));
+            for (var actor : frame.actors()) {
+                var pos = actor.position(fraction);
+                var texture = labels.get(frame.labels().get(actor.id()));
+                float w = texture.getWidth()/2f;
+                batch.draw(texture,(float)pos.x()-w/2,(float)pos.y()+26,w,HEIGHT);
+            }
         }
         for (var hit : frame.combat().hits()) {
             String text = settings.text(hit.damage(),english);

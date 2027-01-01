@@ -153,7 +153,7 @@ class NavigationTest {
         Files.writeString(file,original.replaceFirst("<ellipse/>","<polyline points=\"0,0 1,1\"/>"));
         assertTrue(assertThrows(IllegalArgumentException.class, () -> Navigation.load(root))
             .getMessage().contains("Collisions #361"));
-        Files.writeString(file,original.replace("x=\"451\" y=\"69.6667\"","x=\"1\" y=\"1\""));
+        Files.writeString(file,original.replace("x=\"454.5\" y=\"96.1667\"","x=\"1\" y=\"1\""));
         assertTrue(assertThrows(IllegalArgumentException.class, () -> Navigation.load(root))
             .getMessage().contains("BossArena"));
         Files.writeString(file,original.replaceFirst("(?s)<object id=\"495\".*?</object>",

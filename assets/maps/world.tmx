@@ -678,7 +678,7 @@
    </properties>
    <point/>
   </object>
-  <object id="399" name="REST_19" x="410.364" y="206.545">
+  <object id="399" name="REST_19" x="399.455" y="210">
    <properties>
     <property name="activity" value="REST"/>
     <property name="direction" value="RIGHT"/>
@@ -766,7 +766,7 @@
    </properties>
    <point/>
   </object>
-  <object id="436" name="HUNT_01" x="82" y="102.333">
+  <object id="436" name="HUNT_01" x="87.75" y="86.833">
    <properties>
     <property name="activity" value="HUNT"/>
     <property name="direction" value="RIGHT"/>
@@ -774,7 +774,7 @@
    </properties>
    <point/>
   </object>
-  <object id="437" name="HUNT_02" x="106.75" y="124.833">
+  <object id="437" name="HUNT_02" x="108.75" y="117.083">
    <properties>
     <property name="activity" value="HUNT"/>
     <property name="direction" value="LEFT"/>
@@ -782,7 +782,7 @@
    </properties>
    <point/>
   </object>
-  <object id="438" name="HUNT_03" x="75" y="144.333">
+  <object id="438" name="HUNT_03" x="67" y="138.833">
    <properties>
     <property name="activity" value="HUNT"/>
     <property name="direction" value="RIGHT"/>
@@ -798,15 +798,15 @@
    </properties>
    <point/>
   </object>
-  <object id="440" name="HUNT_05" x="135.75" y="113.833">
+  <object id="440" name="HUNT_05" x="140.5" y="108.833">
    <properties>
     <property name="activity" value="HUNT"/>
-    <property name="direction" value="TOP"/>
+    <property name="direction" value="DOWN"/>
     <property name="id" value="HUNT_05"/>
    </properties>
    <point/>
   </object>
-  <object id="441" name="HUNT_06" x="168" y="86.5833">
+  <object id="441" name="HUNT_06" x="168.5" y="84.0833">
    <properties>
     <property name="activity" value="HUNT"/>
     <property name="direction" value="DOWN"/>
@@ -817,12 +817,12 @@
   <object id="442" name="HUNT_07" x="145" y="164.583">
    <properties>
     <property name="activity" value="HUNT"/>
-    <property name="direction" value="TOP"/>
+    <property name="direction" value="RIGHT"/>
     <property name="id" value="HUNT_07"/>
    </properties>
    <point/>
   </object>
-  <object id="443" name="HUNT_09" x="211.25" y="84.8333">
+  <object id="443" name="HUNT_09" x="204.25" y="85.0833">
    <properties>
     <property name="activity" value="HUNT"/>
     <property name="direction" value="RIGHT"/>
@@ -846,10 +846,10 @@
    </properties>
    <point/>
   </object>
-  <object id="446" name="HUNT_12" x="204.5" y="151.333">
+  <object id="446" name="HUNT_12" x="202.75" y="143.083">
    <properties>
     <property name="activity" value="HUNT"/>
-    <property name="direction" value="TOP"/>
+    <property name="direction" value="DOWN"/>
     <property name="id" value="HUNT_12"/>
    </properties>
    <point/>
@@ -1200,7 +1200,7 @@
    <point/>
   </object>
  </objectgroup>
- <objectgroup id="6" name="BossArena">
+ <objectgroup id="6" name="BossArena" locked="1">
   <object id="495" name="BOSS_ARENA" x="414.727" y="54">
    <properties>
     <property name="id" value="BOSS_ARENA"/>

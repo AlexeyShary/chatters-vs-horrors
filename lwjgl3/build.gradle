@@ -110,11 +110,23 @@ tasks.register('demo15', JavaExec) {
   description = 'Run the map demo with 15 heroes and the default seed.'
   mainClass.set(application.mainClass)
   classpath = sourceSets.main.runtimeClasspath
-  args '--demo', '15', "--timer", "2:00", "--refill"
+  args '--demo', '15', '--refill'
+}
+
+tasks.register('demo15random', JavaExec) {
+  group = 'application'
+  description = 'Run 15 heroes with automatic refill and a fresh seed each launch.'
+  mainClass.set(application.mainClass)
+  classpath = sourceSets.main.runtimeClasspath
+  doFirst {
+    long seed = java.util.concurrent.ThreadLocalRandom.current().nextLong(Long.MAX_VALUE)
+    setArgs(['--demo', '15', seed.toString(), '--refill'] + getArgs())
+    logger.lifecycle("demo15random seed=" + seed)
+  }
 }
 
 tasks.withType(JavaExec).configureEach {
-  if (name != 'run' && name != 'demo30' && name != 'demo15') return
+  if (name != 'run' && name != 'demo30' && name != 'demo15' && name != 'demo15random') return
   if (name != 'run' && project.hasProperty('timer')) args '--timer', project.property('timer')
   workingDir = rootProject.file('assets').path
 // You can uncomment the next line if your IDE claims a build failure even when the app closed properly.

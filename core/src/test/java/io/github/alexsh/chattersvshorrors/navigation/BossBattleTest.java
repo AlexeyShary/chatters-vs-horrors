@@ -183,7 +183,7 @@ class BossBattleTest {
         var demo = group(2,fixture(0,20,5,10,2000,0));
         var entering = demo.heroes.getLast();
         var exiting = demo.heroes.getFirst();
-        entering.feet = new Point(demo.nav.boss.x(),demo.nav.boss.y()-42);
+        entering.feet = new Point(demo.nav.boss.x()-42,demo.nav.boss.y());
         demo.tick(160);
         assertTrue(demo.nav.arena.contains(entering.feet));
         var warning = demo.frame().cycle().boss().warning();
@@ -214,7 +214,7 @@ class BossBattleTest {
             assertEquals(ru.frame().actors(),en.frame().actors());
             assertEquals(ru.frame().cycle().phase(),en.frame().cycle().phase());
         }
-        assertEquals(Set.of("ABYSS_PULSE","DARK_STRIKE","TENTACLE_RAIN"),attacks);
+        assertEquals(Set.of("ABYSS_PULSE","TENTACLE_RAIN"),attacks);
         assertEquals(PEACE,ru.frame().cycle().phase());
         assertFalse(ru.heroes.isEmpty());
         assertTrue(ru.heroes.stream().allMatch(h -> h.character.xp()==75));

@@ -144,7 +144,8 @@ public final class Demo {
     private final SplittableRandom random;
     private volatile Frame frame;
     private final EventRun events;
-    private final HorrorCycle cycle;
+    final HorrorCycle cycle;
+    Balance.Sample sample;
     final BossData bosses;
     final Corruption corruption;
     private final Catalog catalog;
@@ -217,7 +218,8 @@ public final class Demo {
                 heroes.add(new Hero(++nextLife,entry.displayName(),camp.next().point(),entry.restore()));
         }
         int generate = regular || saved.isPresent() ? 0 : options.count();
-        System.out.println("World heroes="+(heroes.size()+generate)+" seed="+options.seed());
+        boolean verbose = !Boolean.getBoolean("balance.quiet");
+        if (verbose) System.out.println("World heroes="+(heroes.size()+generate)+" seed="+options.seed());
         for (int i=1;i<=generate;i++) {
             var hero = spawn("Hero"+i);
             var profile = hero.character;
@@ -226,7 +228,7 @@ public final class Demo {
                 profile.setHp(Math.max(1,profile.stats().maxHp()/4));
             }
             var personality = profile.snapshot().personality();
-            System.out.println("HERO id="+i+" class="+profile.snapshot().job().id()+" personality="+personality.id()
+            if (verbose) System.out.println("HERO id="+i+" class="+profile.snapshot().job().id()+" personality="+personality.id()
                 +" level="+profile.level()+" xp="+profile.xp()+" hp="+profile.hp()+" "+profile.stats()
                 +" weights(HUNT,FISH,DRINK)="+personality.weight("HUNT")+","+personality.weight("FISH")
                 +","+personality.weight("DRINK"));
@@ -392,6 +394,7 @@ public final class Demo {
             if (!mobilized) events.advance(this,tick);
             else cycle.fight(tick);
         }
+        if (sample!=null) return;
         var actors = heroes.stream().map(h -> {
             var previous = frame.labels().get(h.id);
             if (previous!=null && previous.state()!=h.state()) h.since = tick;

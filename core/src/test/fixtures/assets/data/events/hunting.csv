@@ -1,0 +1,4 @@
+id,event_type,weight,xp,vfx_id,log_template,log_template_en,notes
+FOREST_XP,XP,3,10,,{hero} нашел вкусных ягод! +{xp} xp,{hero} found some tasty berries! +{xp} xp,"Низкий шанс, средний XP"
+WASP_DEATH,INSTANT_DEATH,1,,WASP_SWARM,{hero} погиб от атаки ос!,{hero} was killed by a swarm of wasps!,Очень низкий шанс
+HUNT_MONSTER,PVE,10,,,{hero} начинает сражение с {other}!,{hero} starts fighting {other}!,Высокий шанс; до окончания боя; XP за победу только из monsters.csv

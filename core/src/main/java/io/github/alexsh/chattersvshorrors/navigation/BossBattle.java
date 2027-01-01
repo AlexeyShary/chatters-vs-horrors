@@ -26,7 +26,7 @@ public final class BossBattle {
     private final EventRun events;
     private final BossData.Boss boss;
     private final double reaction;
-    private final long maximum;
+    private final long maximum, damageMultiplier;
     private final SplittableRandom rng;
     private long hp,since,next;
     private Warning warning;
@@ -37,7 +37,8 @@ public final class BossBattle {
         rng = events.bossRandom;
         boss = data.pick(rng.nextDouble());
         reaction = data.reaction();
-        maximum = hp = boss.health(demo.heroes.size());
+        damageMultiplier = data.damageMultiplier(demo.heroes.size());
+        maximum = hp = data.rollHealth(boss,demo.heroes.size(),events.healthRandom);
         since = next = tick;
         events.journal.bossStart(boss.title(events.english),hp);
         for (var h : demo.heroes) enter(h,tick);
@@ -161,12 +162,14 @@ public final class BossBattle {
             f.reacted = f.escaping = f.holding = false;
             if (!warning.contains(h.feet)) continue;
             var stats = h.character.stats();
-            long damage = Combat.hit(events.strikes,attack.damage(),attack.damage(),stats.defense(),stats.dodge());
+            long power = attack.damage()*damageMultiplier;
+            long damage = Combat.hit(events.strikes,power,power,stats.defense(),stats.dodge());
             h.character.setHp(Math.max(0,h.character.hp()-damage));
             events.hits.add(new Hit(h.feet,damage,tick,ID));
             if (h.character.hp()==0) {
                 events.corpses.add(new Corpse(h.id,h.feet,h.character.snapshot().job().spriteSet(),tick));
                 events.journal.bossKill(boss.title(events.english),h.nick());
+                if (demo.sample!=null) demo.sample.death(h,tick);
                 fighters.remove(h.id);
             }
         }

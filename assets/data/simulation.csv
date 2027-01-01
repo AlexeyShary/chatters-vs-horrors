@@ -1,7 +1,10 @@
 id,value,notes
+BOSS_HP_SPREAD_PERCENT,25,Случайное отклонение HP босса в процентах при старте боя
+BOSS_SMALL_PARTY_DAMAGE,3,Множитель урона при старте боя с 1–4 героями
+BOSS_HP_PERCENT,75/80/85/90/95/100,Процент HP для 5/10/15/20/25/30 участников
 MOVE_SPEED_PIXELS_PER_SECOND,60,Скорость всех персонажей и тестовых монстров
 PLAYER_ATTACK_INTERVAL_SECONDS,1,Интервал атак
-PEACE_SECONDS,570,Мирная фаза
+PEACE_SECONDS,405,Мирная фаза
 ALERT_SECONDS,15,Тревога
 CELEBRATING_SECONDS,4,Радость
 PLAYER_CORPSE_SECONDS,30,Труп персонажа

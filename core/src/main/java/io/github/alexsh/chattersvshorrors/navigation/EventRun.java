@@ -11,7 +11,7 @@ final class EventRun {
     private final SplittableRandom rng;
     private final List<Duel> duels = new ArrayList<>();
     final Combat combat;
-    final SplittableRandom strikes, ties, bossRandom, corruptionRandom;
+    final SplittableRandom strikes, ties, bossRandom, corruptionRandom, healthRandom;
     private final SplittableRandom spawns;
     private final Map<Integer,Hunt> hunts = new LinkedHashMap<>();
     final List<Hit> hits = new ArrayList<>();
@@ -49,6 +49,7 @@ final class EventRun {
         ties = root.split();
         bossRandom = root.split();
         corruptionRandom = root.split();
+        healthRandom = root.split();
         english = !mixed && args.length>1 && args[1].equalsIgnoreCase("EN");
         alarm = !mixed && args.length>2 ? Long.parseLong(args[2]) : Long.MAX_VALUE;
         if (!mixed && (alarm<=0 || args.length>3 || (args.length>1 && !english && !args[1].equalsIgnoreCase("RU"))))
@@ -116,6 +117,7 @@ final class EventRun {
         duel.release();
         duels.remove(duel);
         boolean alive = to.hero.character.hp()>0;
+        if (!alive && demo.sample!=null) demo.sample.events.merge("DUEL_DEATH",1,Integer::sum);
         long xp = duel.event.xp();
         from.hero.character.grantXp(xp);
         if (alive) to.hero.character.grantXp(xp);
@@ -208,6 +210,7 @@ final class EventRun {
         if (h.attempt.state()==DEAD) {
             h.character.setHp(0);
             corpses.add(new Corpse(h.id,h.feet,h.character.snapshot().job().spriteSet(),tick));
+            if (demo.sample!=null) demo.sample.death(h,tick);
             dead.add(h.id);
         } else if (camp || fishing || hunting || mixed || tavern || cycling || immediate) {
             h.attempt = null;
@@ -249,6 +252,7 @@ final class EventRun {
                 else h.path.addAll(demo.nav.grid.route(h.feet,h.goal.point()));
             } else h.facing = h.goal.direction();
         } else {
+            if (demo.sample!=null) demo.sample.events.merge("MONSTER_DEATH",1,Integer::sum);
             journal.defeat(h.nick(),name);
             h.attempt.killed();
         }
@@ -281,6 +285,7 @@ final class EventRun {
         var available = new Attempt.Availability(!visitors.isEmpty(),!choices.isEmpty(),spawn!=null);
         Event event = hero.attempt.advance(tick,available);
         if (event==null) return;
+        if (demo.sample!=null) demo.sample.events.merge(event.type().name(),1,Integer::sum);
         if (event.type()==Type.PVE) {
             var monster = combat.pick(spawns.nextDouble());
             hunts.put(hero.id,new Hunt(nextEnemy--,hero,spawn,monster,event,tick,combat.playerInterval()));

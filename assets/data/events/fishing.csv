@@ -6,9 +6,9 @@ CATFISH,XP,2,5,,{hero} поймал огромного сома! +{xp} xp,{hero}
 HAMSTER,XP,2,5,,{hero} поймал хомяка! +{xp} xp,{hero} caught a hamster! +{xp} xp
 LUCK,XP,1,50,GOLDEN_SPARKLES,{hero} поймал удачу! +{xp} xp,{hero} caught a luck! +{xp} xp
 DUMPLING,XP,2,5,,{hero} поймал пельмень! +{xp} xp,{hero} caught a dumpling! +{xp} xp
-CTHULHU_DEATH,INSTANT_DEATH,1,,CTHULHU_TENTACLES,{hero} погиб от щупалец Ктулху!,{hero} was killed by Cthulhu’s tentacles!
+CTHULHU_DEATH,INSTANT_DEATH,0.12,,CTHULHU_TENTACLES,{hero} погиб от щупалец Ктулху!,{hero} was killed by Cthulhu’s tentacles!
 SHAWARMA,XP,2,5,,{hero} поймал шаурму! +{xp} xp,{hero} caught a shawarma! +{xp} xp
 HALF_LIFE_3,XP,1,50,GOLDEN_SPARKLES,{hero} поймал Half-Life 3! +{xp} xp,{hero} caught a Half-Life 3! +{xp} xp
 BABY_CTHULHU,XP,2,5,,{hero} поймал маленького Ктулху и выпустил обратно! +{xp} xp,{hero} caught a baby Cthulhu and released it! +{xp} xp
 WHISPER,XP,2,5,,{hero} услышал шепот со дна озера! +{xp} xp,{hero} heard whispers from the bottom of the lake! +{xp} xp
-ABYSS_DEATH,INSTANT_DEATH,1,,ABYSS_LOOK,{hero} слишком долго смотрел в Бездну!,{hero} stared into the abyss for too long!
+ABYSS_DEATH,INSTANT_DEATH,0.12,,ABYSS_LOOK,{hero} слишком долго смотрел в Бездну!,{hero} stared into the abyss for too long!

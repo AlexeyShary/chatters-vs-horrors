@@ -6,4 +6,4 @@ HUG,SOCIAL_XP,5,3,,{hero} обнял и приподнял {other}! +{xp},{hero}
 SUBMARINE,SOCIAL_XP,5,3,,{hero} рассказал {other} анекдот про подводную лодку! +{xp},{hero} told {other} a joke about a submarine! +{xp}
 WRESTLING,SOCIAL_XP,5,3,,{hero} кинул с прогиба {other}! +{xp},{hero} threw with a suplex {other}! +{xp}
 ELEPHANT,SOCIAL_XP,5,3,,{hero} предложил купить слона {other}! +{xp},{hero} suggested {other} buy an elephant! +{xp}
-BRAWL,PVP,5,5,,{hero} начинает пьяную драку с {other}!,{hero} starts a drunken brawl with {other}!
+BRAWL,PVP,0.8,25,,{hero} начинает пьяную драку с {other}!,{hero} starts a drunken brawl with {other}!

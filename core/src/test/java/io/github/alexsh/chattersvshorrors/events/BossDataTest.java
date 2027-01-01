@@ -16,8 +16,9 @@ class BossDataTest {
         assertEquals(0.7,data.reaction());
         assertEquals("Безликий",boss.title(false));
         assertEquals("The Hollow One",boss.title(true));
-        assertEquals(150,boss.health(1));
-        assertEquals(300,boss.health(4));
+        assertEquals(boss.health(15),data.rollHealth(boss,15,new SplittableRandom(0)));
+        assertEquals(350,boss.health(1));
+        assertEquals(350,boss.health(4));
         assertEquals(1600,boss.health(30));
         assertEquals(List.of(35d,25d,20d),boss.attacks().stream().map(BossData.Attack::radius).toList());
         assertEquals(List.of(15,12,15),boss.attacks().stream().map(BossData.Attack::warning).toList());
@@ -25,6 +26,19 @@ class BossDataTest {
         assertEquals("DARK_STRIKE",boss.pick(.3).id());
         assertEquals("TENTACLE_RAIN",boss.pick(.6).id());
         assertEquals("CTHULHU_TENTACLES",boss.pick(.9).effect().id());
+    }
+
+    @Test void invalidScaling(@TempDir Path temp) throws Exception {
+        var dir = Files.createDirectory(temp.resolve("data"));
+        for (String file : List.of("bosses.csv","boss_attacks.csv"))
+            Files.copy(ROOT.resolve("data/"+file),dir.resolve(file));
+        String source = Files.readString(ROOT.resolve("data/simulation.csv"));
+        for (var value : List.of("BOSS_HP_SPREAD_PERCENT,100","BOSS_HP_SPREAD_PERCENT,-1",
+                "BOSS_HP_SPREAD_PERCENT,25,test\nBOSS_HP_SPREAD_PERCENT,25","BOSS_HP_PERCENT,75/80","BOSS_HP_PERCENT,75/60/85/90/95/100",
+                "BOSS_HP_PERCENT,0/80/85/90/95/100","BOSS_SMALL_PARTY_DAMAGE,0")) {
+            Files.writeString(dir.resolve("simulation.csv"),source+"\n"+value+",test\n");
+            assertThrows(IllegalArgumentException.class,() -> BossData.load(temp,EVENTS,false));
+        }
     }
 
     @Test void invalidReferencesAndWeights(@TempDir Path temp) throws Exception {

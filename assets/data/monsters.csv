@@ -1,13 +1,13 @@
 id,name,name_en,hp,min_attack,max_attack,defense,dodge_chance,attack_range,attack_interval_seconds,xp,spawn_weight,sprite_set
-GHOUL,Могильный гуль,Grave ghoul,25,3,7,5,0,3,1,15,10,sprites/monsters/ghoul
-RAGING_GOOSE,Бешеный гусь,Raging goose,25,1,15,0,5,3,1,20,10,sprites/monsters/mad_goose
-TROLL,Тролль,Troll,50,8,15,10,0,3,1,50,2,sprites/monsters/troll
-DEEP_ONE,Глубоководный,Deep one,35,5,10,3,3,3,1,30,5,sprites/monsters/deep_one
-SUSPICIOUS_BUSH,Подозрительный куст,Suspicious bush,15,1,5,0,10,3,1,15,10,sprites/monsters/suspicious_bush
-MUSHROOM_GRANDPA,Грибной дед,Mushroom grandpa,35,5,10,6,0,3,1,30,5,sprites/monsters/mushroom_elder
-KILLER_CUCUMBER,Огурец убийца,Killer cucumber,50,1,15,0,5,3,1,50,2,sprites/monsters/killer_cucumber
-NECROHAMSTER,Некрохомяк,Necrohamster,15,1,5,0,5,3,1,15,10,sprites/monsters/necro_hamster
-DEMONIC_BEAVER,Демонический бобр,Demonic beaver,25,5,10,5,5,3,1,30,5,sprites/monsters/demonic_beaver
-DEATH_SNAIL,Улитка смерти,Death snail,25,5,10,10,0,3,1,30,5,sprites/monsters/death_snail
-FOREST_SKUF,Лесной скуф,Forest skuf,35,5,10,6,0,3,1,30,5,sprites/monsters/forest_skuf
-BATTLE_DUMPLING,Боевой пельмень,Battle Dumpling,50,1,15,0,5,3,1,50,2,sprites/monsters/battle_dumpling
+GHOUL,Могильный гуль,Grave ghoul,25,3,5,5,0,3,1,15,10,sprites/monsters/ghoul
+RAGING_GOOSE,Бешеный гусь,Raging goose,25,1,11,0,5,3,1,20,10,sprites/monsters/mad_goose
+TROLL,Тролль,Troll,50,8,11,10,0,3,1,50,2,sprites/monsters/troll
+DEEP_ONE,Глубоководный,Deep one,35,5,8,3,3,3,1,30,5,sprites/monsters/deep_one
+SUSPICIOUS_BUSH,Подозрительный куст,Suspicious bush,15,1,4,0,10,3,1,15,10,sprites/monsters/suspicious_bush
+MUSHROOM_GRANDPA,Грибной дед,Mushroom grandpa,35,5,8,6,0,3,1,30,5,sprites/monsters/mushroom_elder
+KILLER_CUCUMBER,Огурец убийца,Killer cucumber,50,1,11,0,5,3,1,50,2,sprites/monsters/killer_cucumber
+NECROHAMSTER,Некрохомяк,Necrohamster,15,1,4,0,5,3,1,15,10,sprites/monsters/necro_hamster
+DEMONIC_BEAVER,Демонический бобр,Demonic beaver,25,5,8,5,5,3,1,30,5,sprites/monsters/demonic_beaver
+DEATH_SNAIL,Улитка смерти,Death snail,25,5,8,10,0,3,1,30,5,sprites/monsters/death_snail
+FOREST_SKUF,Лесной скуф,Forest skuf,35,5,8,6,0,3,1,30,5,sprites/monsters/forest_skuf
+BATTLE_DUMPLING,Боевой пельмень,Battle Dumpling,50,1,11,0,5,3,1,50,2,sprites/monsters/battle_dumpling

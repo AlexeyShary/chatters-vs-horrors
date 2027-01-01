@@ -14,7 +14,18 @@ jar {
   duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
 
+// Frozen tables for regression tests with exact historical weights and outcomes.
+def fixtureAssets = layout.buildDirectory.dir('test-world/assets')
+def prepareTestWorld = tasks.register('prepareTestWorld', Sync) {
+  into fixtureAssets
+  duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+  from 'src/test/fixtures/assets'
+  from(rootProject.file('assets')) { include 'maps/**', 'data/**', 'sprites/**', 'tilesets/**' }
+}
+
 test {
+  dependsOn prepareTestWorld
+  inputs.dir(fixtureAssets)
   def maps = rootProject.file('assets/maps')
   inputs.dir(maps)
   inputs.dir(rootProject.file('assets/data'))
@@ -22,7 +33,18 @@ test {
   inputs.dir(rootProject.file('assets/sprites/characters'))
   inputs.dir(rootProject.file('assets/sprites/monsters'))
   inputs.dir(rootProject.file('assets/sprites/bosses'))
-  systemProperty 'assetsDir', maps.parentFile.absolutePath
+  systemProperty 'assetsDir', fixtureAssets.get().asFile.absolutePath
+  systemProperty 'liveAssetsDir', maps.parentFile.absolutePath
+}
+
+tasks.register('balance', JavaExec) {
+  group = 'verification'
+  systemProperty 'assetsDir', rootProject.file('assets').absolutePath
+  systemProperty 'balance.quiet', 'true'
+  systemProperty 'java.util.concurrent.ForkJoinPool.common.parallelism', '6'
+  maxHeapSize = '2g'
+  classpath = sourceSets.main.runtimeClasspath
+  mainClass = 'io.github.alexsh.chattersvshorrors.navigation.Balance'
 }
 
 tasks.register('headless', JavaExec) {
