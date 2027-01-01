@@ -206,6 +206,65 @@ osJar("jarMac", "mac", ["windows/**", "linux/**", "**/*.dll", "**/*.so"])
 osJar("jarLinux", "linux", ["windows/**", "macos/**", "**/*.dll", "**/*.dylib"])
 osJar("jarWin", "win", ["macos/**", "linux/**", "**/*.dylib", "**/*.so"])
 
+// Keep game data external. Only the launcher icons belong in this JAR.
+def launcherJar = tasks.register('windowsLauncherJar', Jar) {
+  archiveFileName = 'game.jar'
+  destinationDirectory = layout.buildDirectory.dir('windows/input')
+  from sourceSets.main.output.classesDirs
+  from 'src/main/resources'
+}
+
+def windowsInput = tasks.register('windowsInput', Sync) {
+  into layout.buildDirectory.dir('windows/jars')
+  from launcherJar
+  from(configurations.runtimeClasspath) {
+    exclude '*-natives-linux*.jar', '*-natives-macos*.jar', '*-natives-windows-arm*.jar',
+            '*-natives-windows-x86.jar', '*-natives-freebsd*.jar'
+  }
+}
+
+def imageDir = layout.buildDirectory.dir('windows/image')
+def windowsImage = tasks.register('windowsImage', Exec) {
+  dependsOn windowsInput
+  def jdk = new File(System.getProperty('java.home'))
+  def input = layout.buildDirectory.dir('windows/jars').get().asFile
+  def dest = imageDir.get().asFile
+  def launcher = application.mainClass.get()
+  inputs.dir(input)
+  inputs.file(new File(jdk, 'release'))
+  inputs.property('launcher', launcher)
+  outputs.dir(dest)
+  doFirst {
+    if (!System.getProperty('os.name').startsWith('Windows') ||
+        System.getProperty('os.arch') != 'amd64' || JavaVersion.current().majorVersion != '21') {
+      throw new GradleException('Use Windows x64 and a full JDK 21 to build windowsRelease')
+    }
+    // jpackage requires a fresh app-image directory in the build tree.
+    def previous = new File(dest, 'ChattersVsHorrors')
+    if (previous.exists() && !previous.deleteDir()) throw new GradleException("Cannot replace $previous")
+  }
+  commandLine new File(jdk, 'bin/jpackage.exe'), '--type', 'app-image',
+      '--name', 'ChattersVsHorrors', '--dest', dest, '--input', input,
+      '--main-jar', 'game.jar', '--main-class', launcher,
+      '--add-modules', 'java.desktop,java.logging,java.management,java.naming,java.net.http,jdk.crypto.ec,jdk.unsupported,jdk.charsets'
+}
+
+tasks.register('windowsRelease', Zip) {
+  group = 'distribution'
+  description = 'Portable Windows x64 game with Java, external assets and offline demo.'
+  archiveFileName = 'ChattersVsHorrors-Windows-x64.zip'
+  destinationDirectory = layout.buildDirectory.dir('distributions')
+  dependsOn windowsImage
+  from imageDir
+  into('ChattersVsHorrors') {
+    from('release') { include 'Demo15.bat', 'README.txt', 'config/settings.json' }
+    into('assets') {
+      from assetsDir
+      include 'data/**', 'maps/**', 'sprites/**'
+    }
+  }
+}
+
 if(enableProguard == 'true'){
   // A JDK that ships jmods, for ProGuard's library classes: Gradle's own JDK 25 doesn't
   def proguardLibJdk = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }

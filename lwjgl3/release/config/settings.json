@@ -1,0 +1,9 @@
+{
+  "language": "RU",
+  "twitchChannel": "",
+  "twitchEnabled": false,
+  "autoJoinLimit": 30,
+  "bossTimerSeconds": 420,
+  "showDamage": true,
+  "showDodge": true
+}

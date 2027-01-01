@@ -74,7 +74,9 @@ public class Main extends ApplicationAdapter {
 
     @Override
     public void create() {
-        Path file = mapPath(Path.of("").toAbsolutePath());
+        String launcher = System.getProperty("jpackage.app-path");
+        Path root = launcher == null ? Path.of("").toAbsolutePath() : Path.of(launcher).getParent();
+        Path file = mapPath(root);
         Path assets = file.getParent().getParent();
         Catalog catalog = Catalog.load(assets,true);
         EventData data = EventData.load(assets,true);
