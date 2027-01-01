@@ -1,5 +1,5 @@
-id,name,name_en,hp_multiplier,attack_multiplier,defense_multiplier,dodge_multiplier,notes
-ECHO_OF_THE_ABYSS,Отзвук Бездны,Echo of the Abyss,0.5,1.2,1,1,Начальный баланс; этап 16
-WHISPERS_FROM_BEYOND,Шёпот Извне,Whispers from Beyond,1,1.15,1,0.25,Начальный баланс; этап 16
-FRACTURED_SANITY,Надлом рассудка,Fractured Sanity,1,1.2,0.25,1,Начальный баланс; этап 16
-MARK_OF_THE_UNKNOWN,Клеймо Неведомого,Mark of the Unknown,0.7,1.1,0.5,1,Начальный баланс; этап 16
+id,name,name_en,hp_multiplier,attack_multiplier,defense_multiplier,dodge_multiplier
+ECHO_OF_THE_ABYSS,Отзвук Бездны,Echo of the Abyss,0.5,1.2,1,1
+WHISPERS_FROM_BEYOND,Шёпот Извне,Whispers from Beyond,1,1.15,1,0.25
+FRACTURED_SANITY,Надлом рассудка,Fractured Sanity,1,1.2,0.25,1
+MARK_OF_THE_UNKNOWN,Клеймо Неведомого,Mark of the Unknown,0.7,1.1,0.5,1

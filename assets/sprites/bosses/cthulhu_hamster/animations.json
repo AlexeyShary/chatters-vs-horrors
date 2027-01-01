@@ -1,0 +1,24 @@
+{
+  "frameWidth": 50,
+  "frameHeight": 60,
+  "animations": {
+    "idle": {
+      "file": "idle.png",
+      "frames": 4,
+      "fps": 3,
+      "directions": 1
+    },
+    "attack": {
+      "file": "attack.png",
+      "frames": 4,
+      "fps": 5,
+      "directions": 1
+    },
+    "death": {
+      "file": "death.png",
+      "frames": 4,
+      "fps": 5,
+      "directions": 1
+    }
+  }
+}

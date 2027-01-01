@@ -1,5 +1,5 @@
-id,name,name_en,zone,duration_seconds,event_interval_min_seconds,event_interval_max_seconds,notes
-HUNT,Охота,Hunting,Лес,120,5,15,"Пример: низкая вероятность XP, высокая PvE"
-FISH,Рыбалка,Fishing,Озеро,120,5,15,"Пример: высокая вероятность XP, очень низкая мгновенной смерти"
-DRINK,Пьянство,Drinking,Таверна,120,5,15,"Пример: средняя вероятность XP и PvP, социальные события"
-REST,Лечение,Rest,Лагерь,10,,,Обязательный детерминированный отдых с полным восстановлением HP
+id,name,name_en,zone,duration_seconds,event_interval_min_seconds,event_interval_max_seconds
+HUNT,Охота,Hunting,Лес,120,10,20
+FISH,Рыбалка,Fishing,Озеро,120,10,20
+DRINK,Пьянство,Drinking,Таверна,120,10,20
+REST,Лечение,Rest,Лагерь,10,,

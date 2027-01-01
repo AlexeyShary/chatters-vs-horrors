@@ -1,2 +1,6 @@
 id,name,name_en,hp_base,hp_per_player,defense,dodge_chance,spawn_weight,xp,sprite_set
 HORROR,Безликий,The Hollow One,100,50,10,0,1,75,sprites/bosses/horror
+HUNGRY_VOID,Голодная Пустота,The Hungry Void,120,55,5,5,1,85,sprites/bosses/hungry_void
+LESHEN,Леший,Leshen,150,50,25,0,1,85,sprites/bosses/leshen
+GREAT_BEERZILLA,Великий Пивозавр,Great Beerzilla,200,60,15,0,1,90,sprites/bosses/beer_saurus
+CTHULHAMSTER,Ктулхомяк,Cthulhamster,80,45,5,10,1,80,sprites/bosses/cthulhu_hamster

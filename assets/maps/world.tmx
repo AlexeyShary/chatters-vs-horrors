@@ -1200,14 +1200,14 @@
    <point/>
   </object>
  </objectgroup>
- <objectgroup id="6" name="BossArena" locked="1">
+ <objectgroup id="6" name="BossArena">
   <object id="495" name="BOSS_ARENA" x="414.727" y="54">
    <properties>
     <property name="id" value="BOSS_ARENA"/>
    </properties>
    <polygon points="0,0 80.9091,0.181818 97.8182,8.90909 114.545,8.72727 118.545,8.36364 136.727,17.8182 137.273,58.7273 130.182,77.8182 89.0909,78 63.4545,83.2727 10,81.8182 -33.6364,79.6364 -68,39.8182 -42,-1.09091 -32.9091,10.3636 -13.8182,8.36364"/>
   </object>
-  <object id="496" name="BOSS_SPAWN" x="451" y="69.6667">
+  <object id="496" name="BOSS_SPAWN" x="454.5" y="96.1667">
    <properties>
     <property name="id" value="BOSS_SPAWN"/>
    </properties>

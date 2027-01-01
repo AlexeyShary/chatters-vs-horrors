@@ -90,10 +90,10 @@
         },
         "C:/Users/Alex/Desktop/java/chatters-vs-horrors/assets/maps/world.tmx": {
             "scale": 2,
-            "selectedLayer": -1,
+            "selectedLayer": 8,
             "viewCenter": {
                 "x": 301.25,
-                "y": 189.75
+                "y": 189.5
             }
         }
     },

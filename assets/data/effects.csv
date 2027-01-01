@@ -1,4 +1,16 @@
-id,sprite_sheet,frames,fps,offset_x,offset_y,notes
-CTHULHU_TENTACLES,sprites/effects/cthulhu_tentacles.png,8,6,0,-9,48x44 px; VFX v01
-GOLDEN_SPARKLES,sprites/effects/golden_sparkles.png,4,6,0,-5,36x36 px; VFX v01
-WASP_SWARM,sprites/effects/wasp_swarm.png,8,8,0,-5,40x38 px; VFX v01
+id,sprite_sheet,frames,fps,offset_x,offset_y
+CTHULHU_TENTACLES,sprites/effects/cthulhu_tentacles.png,8,6,0,-9
+GOLDEN_SPARKLES,sprites/effects/golden_sparkles.png,4,6,0,-5
+ABYSS_LOOK,sprites/effects/abyss_look.png,12,8,0,-8
+METEORITE_FALL,sprites/effects/meteorite_fall.png,14,10,0,-8
+WASP_SWARM,sprites/effects/wasp_swarm.png,8,8,0,-5
+DEVOURING_GAZE,sprites/effects/devouring_gaze.png,10,10,0,-14
+EVENT_HORIZONS,sprites/effects/event_horizons.png,10,10,0,-19
+ANCIENT_ROOTS,sprites/effects/ancient_roots.png,12,10,0,-43
+WOODEN_SPIKE,sprites/effects/wooden_spike.png,10,10,0,-10
+MURDER_OF_CROWS,sprites/effects/murder_of_crows.png,12,12,0,-16
+BEER_BURP,sprites/effects/beer_burp.png,12,10,0,-62
+DIVINE_BEER_MUG,sprites/effects/divine_beer_mug.png,12,10,0,-17
+FOAM_APOCALYPSE,sprites/effects/foam_apocalypse.png,12,10,0,-24
+HAMSTER_RAGE,sprites/effects/hamster_rage.png,10,12,0,-37
+SEEDS_OF_MADNESS,sprites/effects/seeds_of_madness.png,10,12,0,-15

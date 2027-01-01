@@ -1,0 +1,3 @@
+id,sprite_sheet,frames,fps,offset_x,offset_y,notes
+ABYSS_LOOK,sprites/effects/abyss_look.png,12,8,0,-8,48x44 px; VFX wave02 v01
+METEORITE_FALL,sprites/effects/meteorite_fall.png,14,10,0,-8,56x72 px; VFX wave02 v01

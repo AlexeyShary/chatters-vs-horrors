@@ -110,7 +110,7 @@ tasks.register('demo15', JavaExec) {
   description = 'Run the map demo with 15 heroes and the default seed.'
   mainClass.set(application.mainClass)
   classpath = sourceSets.main.runtimeClasspath
-  args '--demo', '15', "--timer", "10:00"
+  args '--demo', '15', "--timer", "2:00", "--refill"
 }
 
 tasks.withType(JavaExec).configureEach {
