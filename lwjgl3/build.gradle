@@ -233,6 +233,7 @@ def windowsImage = tasks.register('windowsImage', Exec) {
   inputs.dir(input)
   inputs.file(new File(jdk, 'release'))
   inputs.property('launcher', launcher)
+  inputs.property('appVersion', project.version.toString())
   outputs.dir(dest)
   doFirst {
     if (!System.getProperty('os.name').startsWith('Windows') ||
@@ -244,7 +245,8 @@ def windowsImage = tasks.register('windowsImage', Exec) {
     if (previous.exists() && !previous.deleteDir()) throw new GradleException("Cannot replace $previous")
   }
   commandLine new File(jdk, 'bin/jpackage.exe'), '--type', 'app-image',
-      '--name', 'ChattersVsHorrors', '--dest', dest, '--input', input,
+      '--name', 'ChattersVsHorrors', '--app-version', project.version.toString(),
+      '--dest', dest, '--input', input,
       '--main-jar', 'game.jar', '--main-class', launcher,
       '--add-modules', 'java.desktop,java.logging,java.management,java.naming,java.net.http,jdk.crypto.ec,jdk.unsupported,jdk.charsets'
 }
@@ -252,7 +254,7 @@ def windowsImage = tasks.register('windowsImage', Exec) {
 tasks.register('windowsRelease', Zip) {
   group = 'distribution'
   description = 'Portable Windows x64 game with Java, external assets and offline demo.'
-  archiveFileName = 'ChattersVsHorrors-Windows-x64.zip'
+  archiveFileName = "ChattersVsHorrors-${project.version}-Windows-x64.zip"
   destinationDirectory = layout.buildDirectory.dir('distributions')
   dependsOn windowsImage
   from imageDir
