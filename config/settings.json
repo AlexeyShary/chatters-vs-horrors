@@ -1,5 +1,9 @@
 {
-  "bossTimerSeconds": 420,
-  "showDamage": true,
-  "showDodge": true
+  "language" : "RU",
+  "twitchChannel" : "sad_moustache",
+  "twitchEnabled" : true,
+  "autoJoinLimit" : 30,
+  "bossTimerSeconds" : 420,
+  "showDamage" : true,
+  "showDodge" : true
 }

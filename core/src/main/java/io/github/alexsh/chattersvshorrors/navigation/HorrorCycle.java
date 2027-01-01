@@ -16,7 +16,8 @@ public final class HorrorCycle {
     }
 
     BossBattle battle;
-    private final long peace,alert;
+    private long peace;
+    private final long alert;
     private long start;
     private Phase phase = Phase.PEACE;
     private Set<Integer> participants = Set.of();
@@ -56,7 +57,7 @@ public final class HorrorCycle {
         return new HorrorCycle(peace,alert);
     }
 
-    static int parseTimer(String value) {
+    public static int parseTimer(String value) {
         try {
             if (value.matches("[0-9]+")) return Integer.parseInt(value);
             if (value.matches("[0-9]+:[0-5][0-9]")) {
@@ -68,6 +69,17 @@ public final class HorrorCycle {
             // Report the offending option for both formats.
         }
         throw new IllegalArgumentException("Invalid --timer "+value+" (expected seconds or mm:ss)");
+    }
+
+    long minimumSeconds() { return alert/10+1; }
+
+    void timer(int seconds,long tick) {
+        if (seconds<minimumSeconds()) throw new IllegalArgumentException("Timer shorter than alarm");
+        long next = seconds*10L-alert;
+        if (peace!=next) {
+            peace = next;
+            start = tick;
+        }
     }
 
     boolean peaceful() { return phase==Phase.PEACE; }

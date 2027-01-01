@@ -9,6 +9,7 @@ import io.github.alexsh.chattersvshorrors.events.Combat;
 import io.github.alexsh.chattersvshorrors.events.BossData;
 import io.github.alexsh.chattersvshorrors.characters.Corruption;
 import io.github.alexsh.chattersvshorrors.characters.CharacterSave;
+import io.github.alexsh.chattersvshorrors.twitch.Irc;
 import java.nio.file.Path;
 import java.util.*;
 
@@ -79,6 +80,7 @@ public final class Demo {
         Direction facing = Direction.DOWN;
         final Deque<Point> path = new ArrayDeque<>();
         Target goal;
+        Activity priority;
         boolean returning;
         long release, since;
         int visits;
@@ -239,6 +241,7 @@ public final class Demo {
 
     // Read only with the simulation stopped or between ticks.
     public List<CharacterSave.Entry> living() {
+        if (resetRequested.get()) return List.of();
         return heroes.stream().filter(h -> h.character.hp()>0)
             .map(h -> new CharacterSave.Entry(h.nick(),h.character.xp(),h.character.snapshot())).toList();
     }
@@ -256,6 +259,71 @@ public final class Demo {
                 || heroes.stream().anyMatch(h -> h.nick().equals(nick))) return false;
         spawn(nick);
         return true;
+    }
+
+    private final Deque<Irc.Input> chat = new ArrayDeque<>();
+    private boolean chatBlocked;
+    public static final int DEFAULT_AUTO_JOIN = 10;
+    private int autoJoinLimit = DEFAULT_AUTO_JOIN;
+
+    public synchronized void autoJoinLimit(int limit) {
+        if (limit<0 || limit>30) throw new IllegalArgumentException("Expected autoJoinLimit in 0..30");
+        autoJoinLimit = limit;
+    }
+    private volatile Boolean requestedLanguage;
+    private final java.util.concurrent.atomic.AtomicBoolean resetRequested = new java.util.concurrent.atomic.AtomicBoolean();
+    private final java.util.concurrent.atomic.AtomicInteger requestedSeconds = new java.util.concurrent.atomic.AtomicInteger();
+
+    public long minimumSeconds() { return cycle.minimumSeconds(); }
+
+    public void timer(int seconds) {
+        if (seconds<minimumSeconds()) throw new IllegalArgumentException("Timer shorter than alarm");
+        requestedSeconds.set(seconds);
+    }
+
+    public void resetHeroes() { resetRequested.set(true); }
+
+    private synchronized void killAll(long tick) {
+        chat.clear();
+        events.cancelAll(this);
+        for (Hero h : heroes) {
+            h.character.setHp(0);
+            events.corpses.add(new Corpse(h.id,h.feet,h.character.snapshot().job().spriteSet(),tick));
+        }
+        heroes.clear();
+        owners.clear();
+        events.hits.clear();
+        events.journal.resetHeroes();
+    }
+
+    public void language(boolean english) { requestedLanguage = english; }
+
+    public synchronized void receive(Irc.Input input) {
+        if (!chatBlocked && chat.size()<4096) chat.addLast(input);
+    }
+
+    public synchronized void clearChat() { chat.clear(); }
+
+    private synchronized void applyChat(boolean blocked) {
+        chatBlocked = blocked;
+        if (blocked) {
+            chat.clear();
+            return;
+        }
+        while (!chat.isEmpty()) {
+            var input = chat.removeFirst();
+            var hero = heroes.stream().filter(h -> h.nick().equals(input.name())).findFirst().orElse(null);
+            if (hero==null) {
+                if (heroes.size()<autoJoinLimit || input.action()==Irc.Action.JOIN) join(input.name());
+                continue;
+            }
+            switch (input.action()) {
+                case HUNT -> hero.priority = Activity.HUNT;
+                case FISH -> hero.priority = Activity.FISH;
+                case DRINK -> hero.priority = Activity.DRINK;
+                default -> { }
+            }
+        }
     }
 
     public boolean english() { return events!=null && events.english; }
@@ -322,7 +390,7 @@ public final class Demo {
         }
         if (free.isEmpty()) return;
         var personality = h.character.snapshot().personality();
-        Activity activity = h.returning ? Activity.REST : Catalog.pick(List.copyOf(free.keySet()),
+        Activity activity = h.returning ? Activity.REST : free.containsKey(h.priority) ? h.priority : Catalog.pick(List.copyOf(free.keySet()),
             type -> personality.weight(type.name()),random.nextDouble()).orElse(null);
         if (activity==null) return;
         var places = free.get(activity);
@@ -331,9 +399,19 @@ public final class Demo {
 
     // Only the simulation thread changes paths or reservations.
     public void tick(long tick) {
+        Boolean language = requestedLanguage;
+        if (events!=null && language!=null && language!=events.english) {
+            events.english = language;
+            events.journal.language(language);
+        }
         if (events!=null && tick==events.alarm) events.cancelAll(this);
+        boolean reset = resetRequested.getAndSet(false);
+        if (reset) killAll(tick);
+        if (cycle!=null && cycle.peaceful() && requestedSeconds.get()!=0)
+            cycle.timer(requestedSeconds.getAndSet(0),tick);
         boolean mobilized = cycle!=null && cycle.advance(this,events,tick);
-        if (refill && !mobilized && heroes.size()<30) {
+        if (cycle!=null) applyChat(mobilized);
+        if (!reset && refill && !mobilized && heroes.size()<30) {
             for (int i=1;i<=initialCount;i++) join("Hero"+i);
         }
         var traces = new HashMap<Integer,List<Point>>();
@@ -392,7 +470,10 @@ public final class Demo {
         if (events!=null) {
             events.expireVisuals(tick);
             if (!mobilized) events.advance(this,tick);
-            else cycle.fight(tick);
+            else {
+                cycle.fight(tick);
+                if (cycle.peaceful()) applyChat(false);
+            }
         }
         if (sample!=null) return;
         var actors = heroes.stream().map(h -> {

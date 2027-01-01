@@ -6,11 +6,16 @@ import static io.github.alexsh.chattersvshorrors.events.EventData.*;
 
 public final class Journal {
     private static final Pattern SLOT = Pattern.compile("\\{(hero|other|xp)\\}");
-    private final boolean english;
+    private boolean english;
+    public void language(boolean value) { english = value; }
     private final Deque<String> lines = new ArrayDeque<>();
     private List<String> snapshot = List.of();
 
     public Journal(boolean english) { this.english = english; }
+
+    public void resetHeroes() {
+        add(english ? "All heroes have fallen. The roster has been reset." : "Все герои погибли. Состав сброшен.");
+    }
 
     public List<String> lines() {
         if (snapshot==null) snapshot = List.copyOf(lines);

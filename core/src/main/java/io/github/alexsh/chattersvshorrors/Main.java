@@ -37,7 +37,12 @@ public class Main extends ApplicationAdapter {
     private CharacterSave save;
     private FighterView fighters;
     private Overlay overlay;
+    private TwitchPanel twitch;
     private boolean english;
+
+    protected Path chatSettingsFile(Path assets) { return assets.resolveSibling("config/settings.json"); }
+
+    protected boolean interactive() { return arguments.length==0; }
 
     protected CharacterSave saveFile(Path assets) {
         return new CharacterSave(assets.resolveSibling("save/characters.json"));
@@ -93,6 +98,7 @@ public class Main extends ApplicationAdapter {
                 session = LiveSession.start(arguments);
             } else {
                 fighters = new FighterView(assets, catalog, demo.frame(), textures,combat,bosses);
+                if (interactive()) twitch = new TwitchPanel(chatSettingsFile(assets),demo,overlay,viewport);
                 session = startDemo(demo);
             }
         } catch (RuntimeException e) {
@@ -155,7 +161,8 @@ public class Main extends ApplicationAdapter {
         }
         if (warnings) overlay.telegraph(batch,frame);
         if (fighters != null) fighters.drawAbove(batch, Double.NEGATIVE_INFINITY);
-        overlay.draw(batch,frame,english,renderNanos(),fighters==null ? null : fighters.portrait());
+        overlay.draw(batch,frame,twitch==null ? english : twitch.english(),renderNanos(),fighters==null ? null : fighters.portrait());
+        if (twitch!=null) twitch.draw(batch);
         batch.end();
     }
 
@@ -163,6 +170,8 @@ public class Main extends ApplicationAdapter {
 
     @Override
     public void dispose() {
+        if (twitch!=null) twitch.close();
+        twitch = null;
         if (session != null) session.close();
         session = null;
         scene.clear();

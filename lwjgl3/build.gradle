@@ -80,6 +80,15 @@ dependencies {
 
 def os = System.properties['os.name'].toLowerCase(Locale.ROOT)
 
+tasks.register('verifyChatPanel', JavaExec) {
+  group = 'verification'
+  description = 'Offline chat and settings replay with isolated files.'
+  classpath = sourceSets.test.runtimeClasspath
+  mainClass = 'io.github.alexsh.chattersvshorrors.lwjgl3.ChatReplay'
+  workingDir = assetsDir
+  systemProperty 'captures', layout.buildDirectory.dir('chat-replay').get().asFile.absolutePath
+}
+
 tasks.register('verifySave', JavaExec) {
   group = 'verification'
   description = 'Verify window close and restart using an isolated save file.'

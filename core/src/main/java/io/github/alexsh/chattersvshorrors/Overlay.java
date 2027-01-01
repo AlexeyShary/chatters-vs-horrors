@@ -46,7 +46,14 @@ final class Overlay {
         }
     }
 
-    private final Settings settings;
+    private Settings settings;
+
+    void settings(Settings value) {
+        settings = value;
+        previous = null;
+        displayedSeconds = -1;
+        displayed = null;
+    }
     private final Map<String,Texture> floating = new HashMap<>();
     private static final int LABEL_HEIGHT = 40, BAR_Y = 30;
     private static final float HEIGHT = LABEL_HEIGHT/2f;
@@ -79,7 +86,7 @@ final class Overlay {
         }
     }
 
-    private static Texture upload(BufferedImage image) {
+    static Texture upload(BufferedImage image) {
         var pixels = new Pixmap(image.getWidth(),image.getHeight(),Pixmap.Format.RGBA8888);
         try {
             var bytes = pixels.getPixels();

@@ -23,6 +23,8 @@ public final class SaveReplay extends Main {
         isolated = save;
     }
 
+    @Override protected boolean interactive() { return false; }
+
     @Override protected CharacterSave saveFile(Path assets) {
         if (ordinaryDemo()) throw new AssertionError("Ordinary demo accessed save");
         return isolated;

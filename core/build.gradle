@@ -47,6 +47,14 @@ tasks.register('balance', JavaExec) {
   mainClass = 'io.github.alexsh.chattersvshorrors.navigation.Balance'
 }
 
+tasks.register('verifyChat', JavaExec) {
+  group = 'verification'
+  systemProperty 'assetsDir', rootProject.file('assets').absolutePath
+  description = 'Opt-in live Twitch read-only check. Pass a public channel via --args.'
+  classpath = sourceSets.test.runtimeClasspath
+  mainClass = 'io.github.alexsh.chattersvshorrors.twitch.ChatProbe'
+}
+
 tasks.register('headless', JavaExec) {
   group = 'application'
   systemProperty 'assetsDir', rootProject.file('assets').absolutePath

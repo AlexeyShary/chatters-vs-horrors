@@ -21,7 +21,7 @@ final class EventRun {
     final boolean cycling;
     final boolean immediate;
     final boolean tavern;
-    final boolean english;
+    boolean english;
     final boolean camp;
     final boolean fishing;
     final List<Corpse> corpses = new ArrayList<>();
@@ -71,6 +71,7 @@ final class EventRun {
             h.rest = new Rest(tick,activity.duration(),h.character.hp(),h.character.stats().maxHp());
         } else {
             h.attempt = new Attempt(activity,tick,rng,data.timing());
+            if (h.priority==h.goal.activity()) h.priority = null;
         }
     }
 
