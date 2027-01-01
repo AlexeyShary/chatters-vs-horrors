@@ -6,6 +6,9 @@ import java.util.function.Consumer;
 public final class LiveSession implements AutoCloseable {
     private final Simulation simulation;
     private final Thread worker;
+    private volatile boolean failed;
+
+    public boolean failed() { return failed; }
 
     LiveSession(Simulation simulation, Consumer<Simulation.Snapshot> observer) {
         this.simulation = simulation;
@@ -13,7 +16,12 @@ public final class LiveSession implements AutoCloseable {
             long previous = System.nanoTime();
             while (!Thread.currentThread().isInterrupted()) {
                 long now = System.nanoTime();
-                simulation.advance(now - previous, observer);
+                try {
+                    simulation.advance(now - previous, observer);
+                } catch (RuntimeException | Error failure) {
+                    failed = true;
+                    throw failure;
+                }
                 previous = now;
                 long remaining = simulation.untilNextTick() - (System.nanoTime() - now);
                 if (remaining > 0) LockSupport.parkNanos(remaining);

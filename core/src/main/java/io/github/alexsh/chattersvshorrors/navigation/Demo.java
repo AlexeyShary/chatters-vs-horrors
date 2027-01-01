@@ -8,6 +8,7 @@ import io.github.alexsh.chattersvshorrors.events.Rest;
 import io.github.alexsh.chattersvshorrors.events.Combat;
 import io.github.alexsh.chattersvshorrors.events.BossData;
 import io.github.alexsh.chattersvshorrors.characters.Corruption;
+import io.github.alexsh.chattersvshorrors.characters.CharacterSave;
 import java.nio.file.Path;
 import java.util.*;
 
@@ -169,6 +170,21 @@ public final class Demo {
     }
 
     public Demo(Path assets,String[] args,Catalog catalog,EventData data,Combat combat,BossData bosses) {
+        this(assets,args,catalog,data,combat,bosses,null);
+    }
+
+    public Demo(Path assets,String[] args,Catalog catalog,EventData data,Combat combat,BossData bosses,
+                CharacterSave save) {
+        boolean regular = args.length==0;
+        if (save!=null) {
+            if (regular) args = new String[]{"--demo"};
+            else {
+                if (!args[0].equals("--demo") || Collections.frequency(Arrays.asList(args),"--save")!=1
+                        || Arrays.asList(args).contains("--refill"))
+                    throw new IllegalArgumentException("Use --save once with --demo and without --refill");
+                args = Arrays.stream(args).filter(arg -> !arg.equals("--save")).toArray(String[]::new);
+            }
+        }
         this.bosses = bosses;
         this.catalog = catalog;
         refill = Arrays.asList(args).contains("--refill");
@@ -194,8 +210,15 @@ public final class Demo {
         initialCount = options.count();
         seed = options.seed();
         random = new SplittableRandom(seed);
-        System.out.println("Demo heroes="+options.count()+" seed="+options.seed());
-        for (int i=1;i<=options.count();i++) {
+        var saved = save==null ? Optional.<List<CharacterSave.Entry>>empty() : save.read(assets);
+        if (saved.isPresent()) {
+            var camp = nav.targets.stream().filter(t -> t.activity()==Activity.REST).iterator();
+            for (var entry : saved.get())
+                heroes.add(new Hero(++nextLife,entry.displayName(),camp.next().point(),entry.restore()));
+        }
+        int generate = regular || saved.isPresent() ? 0 : options.count();
+        System.out.println("World heroes="+(heroes.size()+generate)+" seed="+options.seed());
+        for (int i=1;i<=generate;i++) {
             var hero = spawn("Hero"+i);
             var profile = hero.character;
             if (events!=null && events.camp) {
@@ -210,6 +233,12 @@ public final class Demo {
         }
         if (events!=null && events.immediate) cycle.immediate(this,events);
         publish(0,heroes.stream().map(h -> actor(h,List.of(h.feet))).toList());
+    }
+
+    // Read only with the simulation stopped or between ticks.
+    public List<CharacterSave.Entry> living() {
+        return heroes.stream().filter(h -> h.character.hp()>0)
+            .map(h -> new CharacterSave.Entry(h.nick(),h.character.xp(),h.character.snapshot())).toList();
     }
 
     private Hero spawn(String nick) {

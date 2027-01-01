@@ -139,6 +139,8 @@ public final class EventReplay extends Main {
     }
 
     public static void main(String[] args) {
+        if (java.util.Arrays.asList(args).contains("--save"))
+            throw new IllegalArgumentException("Use verifySave for isolated save checks");
         var config = new Lwjgl3ApplicationConfiguration();
         config.setWindowedMode(1600,900);
         config.setTitle("ChattersVsHorrors — Event replay");

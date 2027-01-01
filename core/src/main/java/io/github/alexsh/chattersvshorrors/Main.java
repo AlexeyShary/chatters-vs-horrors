@@ -15,6 +15,7 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 
+import io.github.alexsh.chattersvshorrors.characters.CharacterSave;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -33,9 +34,29 @@ public class Main extends ApplicationAdapter {
     private final String[] arguments;
     private LiveSession session;
     private Demo demo;
+    private CharacterSave save;
     private FighterView fighters;
     private Overlay overlay;
     private boolean english;
+
+    protected CharacterSave saveFile(Path assets) {
+        return new CharacterSave(assets.resolveSibling("save/characters.json"));
+    }
+
+    public void closeRequested() {
+        if (session==null || save==null) return;
+        session.close();
+        if (session.failed()) {
+            System.err.println("Simulation failed, preserving "+save.file());
+            return;
+        }
+        try {
+            save.write(demo.living());
+        } catch (java.io.IOException | RuntimeException e) {
+            System.err.println("Cannot save "+save.file()+": "+e.getMessage());
+        }
+        save = null;
+    }
 
     public Main(String... arguments) {
         this.arguments = arguments.clone();
@@ -54,8 +75,9 @@ public class Main extends ApplicationAdapter {
         EventData data = EventData.load(assets,true);
         Combat combat = Combat.load(assets,true);
         var bosses = BossData.load(assets,data,true);
-        if (Demo.accepts(arguments)) {
-            demo = new Demo(assets,arguments,catalog,data,combat,bosses);
+        if (arguments.length==0 || List.of(arguments).contains("--save")) save = saveFile(assets);
+        if (save!=null || Demo.accepts(arguments)) {
+            demo = new Demo(assets,arguments,catalog,data,combat,bosses,save);
             english = demo.english();
         }
         WorldMap map = WorldLoader.load(file);
@@ -70,7 +92,7 @@ public class Main extends ApplicationAdapter {
             if (demo == null) {
                 session = LiveSession.start(arguments);
             } else {
-                fighters = new FighterView(assets, catalog, textures,combat,bosses);
+                fighters = new FighterView(assets, catalog, demo.frame(), textures,combat,bosses);
                 session = startDemo(demo);
             }
         } catch (RuntimeException e) {

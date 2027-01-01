@@ -80,6 +80,14 @@ dependencies {
 
 def os = System.properties['os.name'].toLowerCase(Locale.ROOT)
 
+tasks.register('verifySave', JavaExec) {
+  group = 'verification'
+  description = 'Verify window close and restart using an isolated save file.'
+  classpath = sourceSets.test.runtimeClasspath
+  mainClass = 'io.github.alexsh.chattersvshorrors.lwjgl3.SaveReplay'
+  workingDir = assetsDir
+}
+
 tasks.register('verifyEvents', JavaExec) {
   group = 'verification'
   description = 'Compare the windowed event demo with a headless replay and capture sample frames.'
@@ -102,7 +110,7 @@ tasks.register('demo15', JavaExec) {
   description = 'Run the map demo with 15 heroes and the default seed.'
   mainClass.set(application.mainClass)
   classpath = sourceSets.main.runtimeClasspath
-  args '--demo', '15', "--timer", "02:00"
+  args '--demo', '15', "--timer", "10:00"
 }
 
 tasks.withType(JavaExec).configureEach {

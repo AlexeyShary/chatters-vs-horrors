@@ -72,18 +72,7 @@ public record Catalog(Map<String,String> base, List<Job> jobs, List<Personality>
         Map<String,String> stats = new LinkedHashMap<>();
         for (var row : rows) {
             String key = id(row,"stat_id",seen);
-            String value = row.fields().get("value");
-            boolean valid = switch (key) {
-                case "MAX_HP","ATTACK" -> row.integer("value",true)>0;
-                case "DEFENSE","DODGE_CHANCE" -> row.integer("value",false)>=0;
-                case "XP" -> value.equals("0");
-                case "LEVEL" -> value.equals("1");
-                case "CURRENT_HP" -> value.equals("max_hp");
-                case "MIN_ATTACK","MAX_ATTACK" -> value.isEmpty();
-                case "ATTACK_RANGE" -> !value.isBlank();
-                default -> throw row.error("stat_id","unknown stat "+key);
-            };
-            if (!valid) throw row.error("value","invalid "+key);
+            String value = baseValue(row,key);
             stats.put(key,value);
         }
         for (String key : List.of("MAX_HP","ATTACK","DEFENSE","DODGE_CHANCE","XP","LEVEL","CURRENT_HP",
@@ -115,6 +104,71 @@ public record Catalog(Map<String,String> base, List<Job> jobs, List<Personality>
         if (!enabled) throw rows.getFirst().error("generation_weight","pool has zero total weight");
     }
 
+    private static String baseValue(Csv.Row row,String key) {
+        String value = row.fields().get("value");
+        boolean valid = switch (key) {
+            case "MAX_HP","ATTACK" -> row.integer("value",true)>0;
+            case "DEFENSE","DODGE_CHANCE" -> row.integer("value",false)>=0;
+            case "XP" -> value.equals("0");
+            case "LEVEL" -> value.equals("1");
+            case "CURRENT_HP" -> value.equals("max_hp");
+            case "MIN_ATTACK","MAX_ATTACK" -> value.isEmpty();
+            case "ATTACK_RANGE" -> !value.isBlank();
+            default -> throw row.error("stat_id","unknown stat "+key);
+        };
+        if (!valid) throw row.error("value","invalid "+key);
+        return value;
+    }
+
+    private static String validateJob(Csv.Row row) {
+        for (String stat : List.of("hp","attack","defense","dodge")) {
+            row.number(stat+"_multiplier",false);
+            row.number(stat+"_per_level",false);
+        }
+        if (row.integer("min_attack_percent",true)>row.integer("max_attack_percent",true))
+            throw row.error("max_attack_percent","below minimum");
+        row.number("attack_range",true);
+        String set = row.required("sprite_set");
+        return set;
+    }
+
+    private static void validatePersonality(Csv.Row row) {
+        BigDecimal sum = row.number("hunting_weight",false).add(row.number("fishing_weight",false))
+            .add(row.number("drinking_weight",false));
+        if (sum.signum()==0) throw row.error("hunting_weight","activity pool has zero total weight");
+    }
+
+    static void validateSnapshot(Path file,int index,Progression.Snapshot snapshot) {
+        var base = snapshot.base();
+        for (String key : List.of("MAX_HP","ATTACK","DEFENSE","DODGE_CHANCE","XP","LEVEL","CURRENT_HP",
+                "MIN_ATTACK","MAX_ATTACK","ATTACK_RANGE")) {
+            if (!base.containsKey(key)) throw new IllegalArgumentException("Missing stat "+key);
+            baseValue(new Csv.Row(file,index,Map.of("value",base.get(key))),key);
+        }
+        var job = new Csv.Row(file,index,snapshot.job().fields());
+        var personality = new Csv.Row(file,index,snapshot.personality().fields());
+        for (var row : List.of(job,personality)) {
+            validatePool(List.of(row));
+            if (!row.fields().containsKey("name_en")) throw row.error("name_en","missing field");
+        }
+        validateJob(job);
+        validatePersonality(personality);
+        var curve = snapshot.thresholds();
+        if (curve.size()<2 || curve.getFirst()!=0) throw job.error("thresholds","invalid XP curve");
+        for (int i=1;i<curve.size();i++)
+            if (curve.get(i)<=curve.get(i-1)) throw job.error("thresholds","thresholds must increase");
+        var ids = new HashSet<String>();
+        for (var effect : snapshot.effects()) {
+            if (!effect.id().matches("[A-Z][A-Z0-9_]*") || !ids.add(effect.id()))
+                throw job.error("effects","invalid or duplicate ID "+effect.id());
+            for (var stat : List.of("hp","attack","defense","dodge")) {
+                var factor = effect.parameters().get(stat+"_multiplier");
+                if (factor==null || factor.signum()<0 || (factor.signum()==0 && (stat.equals("hp") || stat.equals("attack"))))
+                    throw job.error("effects","invalid "+stat+" multiplier");
+            }
+        }
+    }
+
     public static Catalog load(Path assets,boolean graphics) {
         Path data = assets.resolve("data");
         var base = loadBase(data);
@@ -127,14 +181,7 @@ public record Catalog(Map<String,String> base, List<Job> jobs, List<Personality>
         List<Job> jobs = new ArrayList<>();
         Set<String> checked = new HashSet<>();
         for (var row : classes) {
-            for (String stat : List.of("hp","attack","defense","dodge")) {
-                row.number(stat+"_multiplier",false);
-                row.number(stat+"_per_level",false);
-            }
-            if (row.integer("min_attack_percent",true)>row.integer("max_attack_percent",true))
-                throw row.error("max_attack_percent","below minimum");
-            row.number("attack_range",true);
-            String set = row.required("sprite_set");
+            String set = validateJob(row);
             if (checked.add(set)) SpriteContract.validate(assets,row,graphics);
             jobs.add(new Job(row.fields()));
         }
@@ -143,9 +190,7 @@ public record Catalog(Map<String,String> base, List<Job> jobs, List<Personality>
         validatePool(traits);
         List<Personality> personalities = new ArrayList<>();
         for (var row : traits) {
-            BigDecimal sum = row.number("hunting_weight",false).add(row.number("fishing_weight",false))
-                .add(row.number("drinking_weight",false));
-            if (sum.signum()==0) throw row.error("hunting_weight","activity pool has zero total weight");
+            validatePersonality(row);
             personalities.add(new Personality(row.fields()));
         }
         return new Catalog(base,jobs,personalities,curve);

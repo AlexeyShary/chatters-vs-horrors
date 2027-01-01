@@ -25,7 +25,19 @@ public class Lwjgl3Launcher {
     }
 
     private static Lwjgl3Application createApplication(String[] args) {
-        return new Lwjgl3Application(new Main(args), getDefaultConfiguration());
+        Main game = new Main(args);
+        return new Lwjgl3Application(game, configuration(game));
+    }
+
+    static Lwjgl3ApplicationConfiguration configuration(Main game) {
+        var config = getDefaultConfiguration();
+        config.setWindowListener(new com.badlogic.gdx.backends.lwjgl3.Lwjgl3WindowAdapter() {
+            @Override public boolean closeRequested() {
+                game.closeRequested();
+                return true;
+            }
+        });
+        return config;
     }
 
     private static Lwjgl3ApplicationConfiguration getDefaultConfiguration() {

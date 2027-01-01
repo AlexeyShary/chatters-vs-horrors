@@ -38,9 +38,12 @@ final class FighterView {
 
     TextureRegion portrait() { return portrait; }
 
-    FighterView(Path assets, Catalog catalog, List<Texture> textures,Combat combat,BossData bosses) {
-        for (var job : catalog.jobs()) {
-            sets.computeIfAbsent(job.spriteSet(), key -> {
+    FighterView(Path assets, Catalog catalog, Demo.Frame initial, List<Texture> textures,Combat combat,BossData bosses) {
+        var sprites = new java.util.LinkedHashSet<String>();
+        catalog.jobs().forEach(job -> sprites.add(job.spriteSet()));
+        initial.actors().forEach(actor -> sprites.add(actor.spriteSet()));
+        for (String set : sprites) {
+            sets.computeIfAbsent(set, key -> {
                 Path dir = assets.resolve(key);
                 var manifest = new JsonReader().parse(new FileHandle(dir.resolve("animations.json").toFile()));
                 return new Clips(clip(dir,manifest,"walk",textures),clip(dir,manifest,"idle",textures),

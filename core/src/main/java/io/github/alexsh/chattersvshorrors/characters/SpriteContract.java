@@ -23,8 +23,23 @@ public final class SpriteContract {
         return path;
     }
 
+    private static final List<String> HERO = List.of("walk","idle","fish","attack","death","drink","seeking","celebrating");
+
+    static boolean available(Path assets,String set) throws IOException {
+        Path dir = resolve(assets,set,false);
+        Path file = dir.resolve("animations.json");
+        if (Files.notExists(file)) return false;
+        var clips = new JsonReader().parse(Files.readString(resolve(dir,"animations.json",true))).require("animations");
+        for (String key : HERO) {
+            String name = clips.require(key).getString("file");
+            if (Files.notExists(resolve(dir,name,false))) return false;
+            resolve(dir,name,true);
+        }
+        return true;
+    }
+
     static void validate(Path assets,Csv.Row row,boolean graphics) {
-        validate(assets,row,graphics,4,List.of("walk","idle","fish","attack","death","drink","seeking","celebrating"));
+        validate(assets,row,graphics,4,HERO);
     }
 
     public static void monster(Path assets,Csv.Row row,boolean graphics) {
